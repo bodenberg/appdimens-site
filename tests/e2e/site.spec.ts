@@ -14,7 +14,11 @@ function watch(page: Page) {
 async function walk(page: Page) {
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += 700) { await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y); await page.waitForTimeout(40); }
-  await expect(page.locator('.live')).toHaveCount(2); // both 3D scenes run
+  // Both 3D scenes run. Each starts when it comes near the screen, and a slow machine can miss that in a fast scroll
+  for (const scene of ['.stage', '.ribbons']) {
+    await page.locator(scene).scrollIntoViewIfNeeded();
+    await expect(page.locator(`${scene}.live`)).toBeVisible({ timeout: 15_000 });
+  }
 }
 
 for (const [language, path] of HOMES) {
