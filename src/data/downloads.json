@@ -1,0 +1,42 @@
+[
+ {
+  "kind": "design",
+  "name": "appdimens-figma-0.1.0.zip",
+  "bytes": 59417
+ },
+ {
+  "kind": "design",
+  "name": "appdimens-framer-0.1.0.zip",
+  "bytes": 57737
+ },
+ {
+  "kind": "design",
+  "name": "appdimens-mastergo-0.1.0.zip",
+  "bytes": 53231
+ },
+ {
+  "kind": "design",
+  "name": "appdimens-penpot-0.1.0.zip",
+  "bytes": 59710
+ },
+ {
+  "kind": "design",
+  "name": "appdimens-pixso-0.1.0.zip",
+  "bytes": 55835
+ },
+ {
+  "kind": "design",
+  "name": "appdimens-sketch-0.1.0.zip",
+  "bytes": 70833
+ },
+ {
+  "kind": "mcp",
+  "name": "appdimens-mcp-0.1.0.mcpb",
+  "bytes": 3376606
+ },
+ {
+  "kind": "wordpress",
+  "name": "appdimens-wordpress.zip",
+  "bytes": 62115
+ }
+]

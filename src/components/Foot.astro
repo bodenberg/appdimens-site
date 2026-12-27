@@ -1,0 +1,20 @@
+---
+import { github } from '../lib/libraries';
+import { home, type Lang, translator } from '../lib/text';
+interface Props { lang: Lang; other: string }
+const { lang, other } = Astro.props;
+const t = translator(lang);
+---
+<footer class="foot">
+  <p class="giant" aria-hidden="true">AppDimens</p>
+  <div>
+    <p>{t('Made by', 'Feito por')} <a href="https://github.com/bodenberg">Jean Bodenberg</a>. <a href={github('appdimens', 'LICENSE')}>Apache 2.0</a>.</p>
+    <p>{t('The headings and spaces of this page use the fluid strategy of webdimens.', 'Os títulos e espaços desta página usam a estratégia fluid do webdimens.')}</p>
+    <p class="links"><a href={github('appdimens')}>{t('All repositories', 'Todos os repositórios')}</a><a href="https://github.com/bodenberg/appdimens/issues">{t('Report a problem', 'Relatar um problema')}</a><a href={github('appdimens-site')}>{t('Source of this site', 'Código deste site')}</a><a href={other}>{lang === 'pt' ? 'English' : 'Português'}</a><a href={home(lang)}>{t('Back to the start', 'Voltar ao início')}</a></p>
+  </div>
+</footer>
+<script>
+  import '../lib/cursor';
+  import { copyButtons } from '../lib/copy';
+  copyButtons();
+</script>

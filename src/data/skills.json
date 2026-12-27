@@ -1,0 +1,23 @@
+[
+ "appdimens-android",
+ "appdimens-android-xml",
+ "appdimens-any-platform",
+ "appdimens-apple",
+ "appdimens-claude-design",
+ "appdimens-code-edit",
+ "appdimens-custom-strategies",
+ "appdimens-design-to-code",
+ "appdimens-dotnet",
+ "appdimens-flutter",
+ "appdimens-games",
+ "appdimens-gtk",
+ "appdimens-kmp",
+ "appdimens-layout-intent",
+ "appdimens-lvgl",
+ "appdimens-new-screen",
+ "appdimens-python",
+ "appdimens-qt",
+ "appdimens-react-native",
+ "appdimens-roku",
+ "appdimens-web"
+]

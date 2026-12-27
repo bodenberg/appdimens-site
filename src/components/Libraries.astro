@@ -1,0 +1,62 @@
+---
+import { github, install, LIBRARIES, published, zip, type Group } from '../lib/libraries';
+import { type Lang, translator } from '../lib/text';
+import Code from './Code.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const groups: [Group | '', string][] = [['', t('All', 'Todas')], ['mobile', t('Mobile', 'Celular')], ['web', 'Web'], ['desktop', 'Desktop'], ['devices', t('TV, watch, embedded', 'TV, relógio, embarcados')], ['server', t('Server', 'Servidor')], ['games', t('Games', 'Jogos')]];
+---
+<section class="band libraries" id="libraries" data-libraries>
+  <h2>{t(`${LIBRARIES.length} libraries, one vocabulary`, `${LIBRARIES.length} bibliotecas, um vocabulário`)}</h2>
+  <p class="lead">{t('Open yours for the install line, the first line of code, the guide and the full source.', 'Abra a sua para ver como instalar, a primeira linha de código, o guia e o código completo.')}</p>
+  <div class="filter">
+    <label class="find">{t('Find a platform or tool', 'Procure uma plataforma ou ferramenta')}<input id="find-library" type="search" placeholder="Laravel, ESP32, Unity…" /></label>
+    <div role="group" aria-label={t('Kind of platform', 'Tipo de plataforma')}>{groups.map(([id, name], i) => <button type="button" data-group={id} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}</div>
+  </div>
+  <p class="none" role="status" data-none hidden>{t('No library with that name. The skill for any platform shows how to use the C core or port the formulas.', 'Nenhuma biblioteca com esse nome. A skill para qualquer plataforma mostra como usar o núcleo em C ou portar as fórmulas.')} <a href={github('appdimens-skills', 'skills/appdimens-any-platform')}>appdimens-any-platform</a></p>
+  <div class="rows">
+    {LIBRARIES.map((l) => {
+      const p = published(l.registry);
+      return (
+        <details id={`library-${l.id}`} data-groups={l.groups.join(' ')} data-words={`${l.name} ${l.covers.en} ${l.covers.pt} ${l.repo}`.toLowerCase()} name="library">
+          <summary><h3>{l.name}</h3><span class="covers">{l.covers[lang]}</span><span class:list={['state', { out: p }]}>{p ? `${p.version} ${t('on', 'no')} ${p.where}` : t('From the repository', 'Pelo repositório')}</span></summary>
+          <div class="open">
+            <div>
+              <Code lang={lang} code={install(l)} name={t(`Install ${l.name}`, `Instalar ${l.name}`)} />
+              {l.note && <p>{l.note[lang]}</p>}
+              {!p && l.registry && <p>{t('Not in its package registry yet. This line takes it from the repository.', 'Ainda não está no registro de pacotes. Esta linha pega do repositório.')}</p>}
+              {p && <p>{t('The repository can hold changes that are not in the published version.', 'O repositório pode ter mudanças que ainda não estão na versão publicada.')}</p>}
+            </div>
+            <div>
+              <Code lang={lang} code={l.code} name={t(`First line, ${l.name}`, `Primeira linha, ${l.name}`)} />
+              <p class="links"><a href={github(l.repo, l.docs)}>{t('Guide', 'Guia')}</a>{l.example && <a href={github(l.repo, l.example)}>{t('Example', 'Exemplo')}</a>}<a href={github(l.repo)}>{t('Repository', 'Repositório')}</a><a href={zip(l.repo)}>{t('Download .zip', 'Baixar .zip')}</a></p>
+            </div>
+          </div>
+        </details>
+      );
+    })}
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-libraries]')!;
+  const find = root.querySelector<HTMLInputElement>('#find-library')!;
+  const groups = [...root.querySelectorAll<HTMLButtonElement>('[data-group]')];
+  const rows = [...root.querySelectorAll<HTMLDetailsElement>('details')];
+  let group = '';
+  const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const words = rows.map((r) => plain(r.dataset.words!));
+  function update() {
+    const q = plain(find.value.trim());
+    let left = 0;
+    rows.forEach((r, i) => { r.hidden = !(words[i]!.includes(q) && (!group || r.dataset.groups!.split(' ').includes(group))); if (!r.hidden) left++; });
+    root.querySelector<HTMLElement>('[data-none]')!.hidden = left > 0;
+  }
+  find.addEventListener('input', update);
+  groups.forEach((b) => b.addEventListener('click', () => { group = b.dataset.group!; groups.forEach((o) => o.setAttribute('aria-pressed', String(o === b))); update(); }));
+  // An address such as #library-flutter opens its row
+  const open = () => { const r = rows.find((d) => `#${d.id}` === location.hash); if (r) { r.open = true; r.scrollIntoView(); } };
+  addEventListener('hashchange', open);
+  open();
+</script>

@@ -1,0 +1,76 @@
+{
+ "packages": {
+  "appdimens-dynamic": {
+   "version": "3.2.0",
+   "where": "Maven Central"
+  },
+  "appdimens-sdps": {
+   "version": "3.2.0",
+   "where": "Maven Central"
+  },
+  "appdimens-ssps": {
+   "version": "3.2.0",
+   "where": "Maven Central"
+  },
+  "appdimens-kmp": {
+   "version": "3.2.0",
+   "where": "Maven Central"
+  },
+  "appdimens-games": {
+   "version": "3.2.0",
+   "where": "Maven Central"
+  },
+  "webdimens": {
+   "version": "3.2.1",
+   "where": "npm"
+  },
+  "appdimens-react-native": {
+   "version": "3.2.0",
+   "where": "npm"
+  },
+  "appdimens-skills": {
+   "version": "0.3.3",
+   "where": "npm"
+  },
+  "appdimens-mcp": {
+   "version": null,
+   "where": "npm"
+  },
+  "appdimens_flutter": {
+   "version": "3.2.0",
+   "where": "pub.dev"
+  },
+  "Bodenberg.AppDimens.Maui.Sdps": {
+   "version": "3.6.1",
+   "where": "NuGet"
+  },
+  "pypi": {
+   "version": null,
+   "where": "PyPI"
+  },
+  "crates": {
+   "version": null,
+   "where": "crates.io"
+  },
+  "packagist": {
+   "version": null,
+   "where": "Packagist"
+  },
+  "go": {
+   "version": null,
+   "where": "Go"
+  },
+  "platformio": {
+   "version": null,
+   "where": "PlatformIO"
+  },
+  "ohpm": {
+   "version": null,
+   "where": "ohpm"
+  },
+  "appdimens-ios": {
+   "version": null,
+   "where": "Swift Package Manager"
+  }
+ }
+}

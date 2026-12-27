@@ -1,0 +1,83 @@
+---
+import data from '../data/conformance.json';
+import { type Lang, link, translator } from '../lib/text';
+import { github } from '../lib/libraries';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const number = (n: number) => n.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US');
+const says: Record<string, string> = {
+  factors: t('strategies on 20 screens', 'estratégias em 20 telas'), 'factors-edge': t('extreme screens', 'telas extremas'), names: t('every short name', 'todos os nomes curtos'),
+  size: t('layout and text, in dp and pixels', 'layout e texto, em dp e pixels'), space: t('share of the window', 'parte da janela'), units: t('millimetres and inches', 'milímetros e polegadas'), radius: t('radius', 'raio'),
+  resize: t('largest size that fits', 'maior tamanho que cabe'), 'resize-steps': t('steps of a range', 'passos de uma faixa'), expressions: t('written formulas', 'fórmulas escritas'), documents: t('strategy files', 'arquivos de estratégia'),
+  custom: t('custom strategies', 'estratégias personalizadas'), 'custom-edge': t('limits of custom strategies', 'limites das personalizadas'),
+};
+---
+<section class="band proof" id="proof">
+  <div class="head">
+    <h2>{t(`${number(data.total)} questions, the same answers`, `${number(data.total)} perguntas, as mesmas respostas`)}</h2>
+    <p class="lead">{t('Each dot is one test case. The libraries answer them with the same numbers, whatever the language they are written in.', 'Cada ponto é um caso de teste. As bibliotecas respondem com os mesmos números, seja qual for a linguagem em que foram escritas.')}</p>
+  </div>
+  <canvas data-dots={JSON.stringify(data.suites.map((s) => s.count))} role="img" aria-label={t(`${number(data.total)} dots in ${data.suites.length} groups`, `${number(data.total)} pontos em ${data.suites.length} grupos`)}></canvas>
+  <ul>{data.suites.map((s, i) => <li data-suite={i}><b>{number(s.count)}</b> {says[s.name] ?? s.name}</li>)}</ul>
+  <p class="links"><a href={link('docs/specification/')}>{t('Read the specification', 'Ler a especificação')}</a><a href={github('appdimens', 'conformance')}>{t('Get the test kit', 'Pegar o kit de testes')}</a><a href={github('appdimens', 'conformance/README.md')}>{t('Results of each library', 'Resultado de cada biblioteca')}</a></p>
+</section>
+
+<script>
+  import { still, whileSeen } from '../lib/reveal';
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-dots]')!;
+  const counts: number[] = JSON.parse(canvas.dataset.dots!);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const items = [...document.querySelectorAll<HTMLElement>('[data-suite]')];
+  const colors = ['#8af3d6', '#ffffff', '#ffb39f', '#b9b2ff'];
+  const g = canvas.getContext('2d')!;
+  let picked = -1;
+  let wave = 1; // 0 to 1: how many dots have answered
+  let columns = 160;
+
+  function draw() {
+    const width = canvas.clientWidth;
+    const ratio = Math.min(2, devicePixelRatio);
+    columns = width < 700 ? 96 : 160; // 160 × 96 or 96 × 160: exactly one place for each case
+    const cell = width / columns;
+    const rows = Math.ceil(total / columns);
+    const [w, h] = [Math.round(width * ratio), Math.round(cell * rows * ratio)];
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; canvas.style.aspectRatio = `${columns} / ${rows}`; }
+    g.clearRect(0, 0, w, h);
+    const px = cell * ratio;
+    const dot = Math.max(1, px * 0.56);
+    const answered = wave * (columns + rows);
+    let i = 0;
+    counts.forEach((count, suite) => {
+      g.fillStyle = colors[suite % colors.length]!;
+      const strong = picked < 0 || picked === suite;
+      for (let n = 0; n < count; n++, i++) {
+        const cx = i % columns;
+        const cy = (i / columns) | 0;
+        g.globalAlpha = cx + cy > answered ? 0.16 : strong ? 1 : 0.16;
+        g.fillRect(cx * px + (px - dot) / 2, cy * px + (px - dot) / 2, dot, dot);
+      }
+    });
+  }
+  new ResizeObserver(draw).observe(canvas);
+
+  const pick = (i: number) => { if (i === picked) return; picked = i; items.forEach((li, n) => li.classList.toggle('on', n === i)); draw(); };
+  items.forEach((li, i) => { li.addEventListener('pointerenter', () => pick(i)); li.addEventListener('pointerleave', () => pick(-1)); });
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    let n = Math.floor(((e.clientY - r.top) / r.width) * columns) * columns + Math.floor(((e.clientX - r.left) / r.width) * columns);
+    pick(counts.findIndex((c) => (n -= c) < 0));
+  });
+  canvas.addEventListener('pointerleave', () => pick(-1));
+
+  if (!still()) {
+    let played = false;
+    whileSeen(canvas, () => {
+      if (played) return;
+      played = true;
+      let begin = 0;
+      const step = (now: number) => { begin ||= now; wave = Math.min(1, (now - begin) / 1800); draw(); if (wave < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, () => {});
+  }
+</script>

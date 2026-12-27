@@ -1,0 +1,12 @@
+---
+/** A command or a line of code, with a button that copies it. */
+import type { Lang } from '../lib/text';
+import { translator } from '../lib/text';
+interface Props { lang: Lang; code: string; name: string; id?: string }
+const { lang, code, name, id } = Astro.props;
+const t = translator(lang);
+---
+<div class="code">
+  <pre tabindex="0" role="region" aria-label={name}><code id={id}>{code}</code></pre>
+  <button type="button" data-copy data-done={t('Copied', 'Copiado')} aria-label={`${t('Copy', 'Copiar')}: ${name}`}>{t('Copy', 'Copiar')}</button>
+</div>

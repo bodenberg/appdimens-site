@@ -1,0 +1,39 @@
+---
+import { Image } from 'astro:assets';
+import plugin from '../assets/plugin.png';
+import downloads from '../data/downloads.json';
+import { github } from '../lib/libraries';
+import { type Lang, link, translator } from '../lib/text';
+import Code from './Code.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const design = downloads.filter((d) => d.kind === 'design');
+const wordpress = downloads.find((d) => d.kind === 'wordpress')!;
+const kb = (n: number) => `${Math.ceil(n / 1024)} KB`;
+const names: Record<string, string> = { figma: 'Figma', framer: 'Framer', mastergo: 'MasterGo', penpot: 'Penpot', pixso: 'Pixso', sketch: 'Sketch' };
+---
+<section class="band family" id="tools">
+  <h2>{t('Before and after the code', 'Antes e depois do código')}</h2>
+  <article class="design">
+    <div>
+      <h3>{t('In your design tool', 'Na sua ferramenta de design')}</h3>
+      <p>{t('Select a screen and see it on other devices, scaled as the app will scale it. Select a layer and copy its size as code for your library.', 'Selecione uma tela e veja como ela fica em outros aparelhos, na escala que o app vai usar. Selecione uma camada e copie o tamanho como código da sua biblioteca.')}</p>
+      <ul class="files">{design.map((d) => { const id = d.name.split('-')[1]!; return <li><a href={link(`downloads/${d.name}`)} download><b>{names[id]}</b> {kb(d.bytes)}</a></li>; })}</ul>
+      <p class="small">{t('Not in the stores yet. Tried in the real Penpot; in the others, only against their programming interfaces.', 'Ainda não está nas lojas. Testado no Penpot real; nos outros, só contra as interfaces de programação deles.')} <a href={`${github('appdimens-plugin')}#install`}>{t('How to install', 'Como instalar')}</a></p>
+    </div>
+    <Image src={plugin} alt={t('The plugin: a preview tab with a list of devices, and a code tab with sizes such as 9.23.asdp', 'O plugin: uma aba de prévia com a lista de aparelhos e uma aba de código com tamanhos como 9.23.asdp')} widths={[480, 800, 1200]} sizes="(max-width: 900px) 92vw, 48vw" />
+  </article>
+  <div class="three">
+    <article><h3>{t('In a game', 'Em um jogo')}</h3>
+      <p>{t('The interface keeps its size from 720p to 4K, on ultrawide screens and handhelds. FSR 1, Snapdragon GSR and frame interpolation come as shaders; DLSS, XeSS, MetalFX and newer FSR connect through adapters.', 'A interface mantém o tamanho de 720p a 4K, em telas ultralargas e portáteis. FSR 1, Snapdragon GSR e interpolação de quadros vêm como shaders; DLSS, XeSS, MetalFX e FSR mais novos se ligam por adaptadores.')}</p>
+      <p class="links"><a href={github('appdimens-games', 'DOCUMENTATION/ENGINES.md')}>{t('Engines', 'Motores')}</a><a href={github('appdimens-games', 'DOCUMENTATION/UPSCALING.md')}>{t('Upscaling', 'Upscaling')}</a></p></article>
+    <article><h3>{t('In your images and videos', 'Em imagens e vídeos')}</h3>
+      <p>{t('AppDimens Upscaler enlarges, reduces and compresses with pure math. It gives the same pixels on every system. At 2x it measured 0.4 dB above Lanczos, on six photos.', 'O AppDimens Upscaler amplia, reduz e comprime só com matemática. Dá os mesmos pixels em todos os sistemas. Em 2x mediu 0,4 dB acima do Lanczos, em seis fotos.')}</p>
+      <Code lang={lang} code="cargo install --git https://github.com/bodenberg/appdimens-upscaler appdimens-upscaler-cli" name="AppDimens Upscaler" />
+      <p class="links"><a href={github('appdimens-upscaler')}>{t('Repository', 'Repositório')}</a></p></article>
+    <article><h3>{t('In WordPress', 'No WordPress')}</h3>
+      <p>{t('Write sizes such as p:16sdp in the class of any block. The plugin writes the CSS on the server, with no JavaScript.', 'Escreva tamanhos como p:16sdp na classe de qualquer bloco. O plugin gera o CSS no servidor, sem JavaScript.')}</p>
+      <p class="links"><a href={link(`downloads/${wordpress.name}`)} download>{t('Download the plugin', 'Baixar o plugin')} (.zip, {kb(wordpress.bytes)})</a><a href={github('appdimens-php')}>{t('Repository', 'Repositório')}</a></p></article>
+  </div>
+</section>

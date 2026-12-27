@@ -1,0 +1,83 @@
+---
+import { curveAt, factor, PREFIX, say, SCREENS, STRATEGIES } from '../lib/engine';
+import { ABOUT } from '../lib/strategies';
+import { DEVICE_NAMES, type Lang, link, translator } from '../lib/text';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const start = 3;
+const path = (s: (typeof STRATEGIES)[number]) => Array.from({ length: 41 }, (_, i) => `${i ? 'L' : 'M'}${20 + i * 14} ${(280 - factor(s, curveAt(i / 8)) * 70).toFixed(1)}`).join('');
+---
+<section class="band strategies" id="strategies" data-strategies data-names={JSON.stringify(SCREENS.map((s) => DEVICE_NAMES[s.id]![lang]))}>
+  <div class="head">
+    <h2>{t('Twelve ways to grow', 'Doze jeitos de crescer')}</h2>
+    <p class="lead">{t('Each ribbon is a strategy, from the watch on the left to the TV on the right. The higher it goes, the larger the size.', 'Cada fita é uma estratégia, do relógio à esquerda até a TV à direita. Quanto mais alta, maior o tamanho.')}</p>
+  </div>
+  <div class="ribbons" data-ribbons>
+    <svg viewBox="0 0 600 300" role="img" aria-label={t('Curves of the twelve strategies', 'Curvas das doze estratégias')}>{STRATEGIES.map((s) => <path d={path(s)} class={s === 'auto' ? 'on' : ''} />)}</svg>
+  </div>
+  <div class="chosen">
+    <label for="ribbon-screen">{t('Screen', 'Tela')}: <output data-where>{DEVICE_NAMES[SCREENS[start]!.id]![lang]}</output></label>
+    <input id="ribbon-screen" type="range" min="0" max="5" step="1" value={start} style={`--t:${start / 5}`} />
+    {STRATEGIES.map((s) => (
+      <div class="about" data-about={s} hidden={s !== 'auto'}>
+        <p class="gives"><b data-gives>{say(16 * factor(s, SCREENS[start]!), lang)}</b> <span>{t('from', 'a partir de')} <code>16.{PREFIX[s]}sdp</code></span></p>
+        <p>{ABOUT[s].says[lang]}</p>
+        <p class="use">{t('Good for', 'Bom para')}: {ABOUT[s].use[lang]}</p>
+        <pre tabindex="0"><code>{ABOUT[s].formula}</code></pre>
+      </div>
+    ))}
+  </div>
+  <fieldset>
+    <legend class="hidden">{t('Strategy', 'Estratégia')}</legend>
+    {STRATEGIES.map((s) => <label><input type="radio" name="strategy" value={s} checked={s === 'auto'} /><span>{s}</span></label>)}
+  </fieldset>
+  <p class="more">{t('None of them fits? Write your own rule as one line of code or as JSON, and use the same file on every platform.', 'Nenhuma serve? Escreva sua regra em uma linha de código ou em JSON, e use o mesmo arquivo em todas as plataformas.')} <a href={link('docs/custom/')}>{t('Custom strategies', 'Estratégias personalizadas')}</a></p>
+</section>
+
+<script>
+  import { factor, say, SCREENS, type Strategy } from '../lib/engine';
+  import { beforeSeen, still, whileSeen } from '../lib/reveal';
+  import type { Ribbons } from '../lib/ribbons';
+
+  const root = document.querySelector<HTMLElement>('[data-strategies]')!;
+  const host = root.querySelector<HTMLElement>('[data-ribbons]')!;
+  const range = root.querySelector<HTMLInputElement>('#ribbon-screen')!;
+  const names: string[] = JSON.parse(root.dataset.names!);
+  const abouts = [...root.querySelectorAll<HTMLElement>('[data-about]')];
+  let ribbons: Ribbons | null = null;
+  const chosen = () => root.querySelector<HTMLInputElement>('[name=strategy]:checked')!.value as Strategy;
+
+  function update() {
+    const i = range.valueAsNumber;
+    range.style.setProperty('--t', String(i / 5));
+    range.setAttribute('aria-valuetext', names[i]!);
+    root.querySelector('[data-where]')!.textContent = names[i]!;
+    for (const a of abouts) {
+      const s = a.dataset.about as Strategy;
+      a.hidden = s !== chosen();
+      a.querySelector('[data-gives]')!.textContent = say(16 * factor(s, SCREENS[i]!), document.documentElement.lang);
+    }
+    if (ribbons) {
+      ribbons.t = i;
+      ribbons.chosen = chosen();
+      if (still()) ribbons.draw(0);
+    }
+  }
+  root.addEventListener('input', update);
+  update();
+
+  beforeSeen(host, async () => {
+    try {
+      const { Ribbons } = await import('../lib/ribbons');
+      await document.fonts.load('600 44px "Instrument Sans Variable"');
+      ribbons = new Ribbons(host, names, still());
+    } catch {
+      return; // no WebGL: the flat chart stays
+    }
+    host.classList.add('live');
+    update();
+    ribbons.draw(0);
+    if (!still()) whileSeen(host, () => ribbons!.start(), () => ribbons!.stop());
+  });
+</script>

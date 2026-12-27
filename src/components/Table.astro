@@ -1,0 +1,13 @@
+---
+/** An answer of the MCP server: paragraphs, lists and tables in Markdown, without any markup of its own. */
+interface Props { text: string }
+const blocks = Astro.props.text.split(/\n\n+/).map((b) => {
+  const lines = b.trim().split('\n');
+  if (!lines[0]!.startsWith('|')) return { lines };
+  const rows = lines.filter((l) => !/^\|[\s|-]+\|$/.test(l)).map((l) => l.slice(1, -1).split('|').map((c) => c.trim()));
+  return { rows };
+});
+---
+{blocks.map((b) => b.rows
+  ? <div class="scroll" tabindex="0" role="region" aria-label="table"><table><thead><tr>{b.rows[0]!.map((c) => <th>{c}</th>)}</tr></thead><tbody>{b.rows.slice(1).map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody></table></div>
+  : b.lines!.map((l) => <p>{l.replace(/^- /, '')}</p>))}

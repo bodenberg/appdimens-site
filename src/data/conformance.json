@@ -1,0 +1,57 @@
+{
+ "total": 15360,
+ "suites": [
+  {
+   "name": "factors",
+   "count": 10600
+  },
+  {
+   "name": "factors-edge",
+   "count": 1038
+  },
+  {
+   "name": "names",
+   "count": 1584
+  },
+  {
+   "name": "size",
+   "count": 360
+  },
+  {
+   "name": "space",
+   "count": 36
+  },
+  {
+   "name": "units",
+   "count": 120
+  },
+  {
+   "name": "radius",
+   "count": 16
+  },
+  {
+   "name": "resize",
+   "count": 55
+  },
+  {
+   "name": "resize-steps",
+   "count": 11
+  },
+  {
+   "name": "expressions",
+   "count": 263
+  },
+  {
+   "name": "documents",
+   "count": 72
+  },
+  {
+   "name": "custom",
+   "count": 540
+  },
+  {
+   "name": "custom-edge",
+   "count": 665
+  }
+ ]
+}

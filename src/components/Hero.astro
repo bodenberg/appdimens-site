@@ -1,0 +1,118 @@
+---
+import { factor, say, SCREENS } from '../lib/engine';
+import { LIBRARIES } from '../lib/libraries';
+import { DEVICE_NAMES, type Lang, translator } from '../lib/text';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const start = 1;
+---
+<section class="hero" id="top" data-hero
+  data-app={JSON.stringify({ hello: t('Good morning', 'Bom dia'), go: t('Continue', 'Continuar') })}
+  data-names={JSON.stringify(SCREENS.map((s) => DEVICE_NAMES[s.id]![lang]))}
+  data-say={t('{name}, {w} by {h}. 16.asdp gives {n}.', '{name}, {w} por {h}. 16.asdp dá {n}.')}
+  data-say-fixed={t('{name}, {w} by {h}. 16.dp stays 16.', '{name}, {w} por {h}. 16.dp continua 16.')}>
+  <h1><span>{t('Write 16', 'Escreva 16')}</span> <span>{t('once.', 'uma vez.')}</span></h1>
+  <div class="stage" data-stage>
+    <svg viewBox="0 0 640 640" role="img" aria-label={t('Two crossed screens, one upright and one on its side, around the number 21.9', 'Duas telas cruzadas, uma em pé e uma deitada, em volta do número 21,9')}>
+      <g fill="none" stroke-width="26"><rect x="60" y="170" width="520" height="300" rx="56" stroke="#12a89c" /><rect x="185" y="50" width="270" height="540" rx="56" stroke="#fff" /></g>
+      <rect x="205" y="250" width="290" height="140" rx="30" fill="#1b1642" /><text x="350" y="348" text-anchor="middle" fill="#fff" font-size="88" font-weight="800">{t('21.9', '21,9')}</text>
+    </svg>
+  </div>
+  <div class="intro">
+    <p>{t(
+      `AppDimens reads the screen and gives that number the right size on it: watch, phone, foldable, tablet, computer or TV. The names and the math are the same in ${LIBRARIES.length} libraries.`,
+      `O AppDimens lê a tela e dá a esse número o tamanho certo nela: relógio, celular, dobrável, tablet, computador ou TV. Os nomes e as contas são iguais em ${LIBRARIES.length} bibliotecas.`)}</p>
+    <p class="go"><a class="button" href="#libraries">{t('Get your library', 'Pegar sua biblioteca')}</a> <a class="button ghost" href="#agents">{t('Give it to your agent', 'Dar ao seu agente')}</a></p>
+  </div>
+  <div class="ruler">
+    <div class="modes" role="group" aria-label={t('How sizes behave', 'Como os tamanhos se comportam')}>
+      <button type="button" data-mode="follow" aria-pressed="true">{t('With AppDimens', 'Com AppDimens')}</button>
+      <button type="button" data-mode="fixed" aria-pressed="false">{t('Fixed size', 'Tamanho fixo')}</button>
+      <button type="button" class="tour" data-tour data-play={t('Play', 'Animar')} data-pause={t('Pause', 'Pausar')}>{t('Play', 'Animar')}</button>
+    </div>
+    <label class="track"><span class="hidden">{t('Screen', 'Tela')}</span>
+      <input id="screen" type="range" min="0" max={SCREENS.length - 1} step="0.01" value={start} style={`--t:${start / (SCREENS.length - 1)}`} /></label>
+    <ol>
+      {SCREENS.map((s, i) => <li><button type="button" data-stop={i} aria-current={i === start ? 'true' : undefined}><b>{DEVICE_NAMES[s.id]![lang]}</b><span data-size={say(16 * factor('auto', s), lang)}>{say(16 * factor('auto', s), lang)}</span></button></li>)}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { factor, round, say, screenAt, SCREENS } from '../lib/engine';
+  import { beforeSeen, still, whileSeen } from '../lib/reveal';
+  import type { Stage } from '../lib/stage';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  const host = hero.querySelector<HTMLElement>('[data-stage]')!;
+  const range = hero.querySelector<HTMLInputElement>('#screen')!;
+  const stops = [...hero.querySelectorAll<HTMLButtonElement>('[data-stop]')];
+  const modes = [...hero.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+  const tour = hero.querySelector<HTMLButtonElement>('[data-tour]')!;
+  const names: string[] = JSON.parse(hero.dataset.names!);
+  let stage: Stage | null = null;
+  let fixed = false;
+
+  function show(t: number) {
+    const near = Math.round(t);
+    const size = screenAt(t);
+    range.value = String(t);
+    range.style.setProperty('--t', String(t / (SCREENS.length - 1)));
+    hero.style.setProperty('--wide', String(58 + (t / 5) * 40));
+    range.setAttribute('aria-valuetext', (fixed ? hero.dataset.sayFixed! : hero.dataset.say!)
+      .replace('{name}', names[near]!).replace('{w}', round(size.w, 0)).replace('{h}', round(size.h, 0)).replace('{n}', say(16 * factor('auto', size), document.documentElement.lang)));
+    stops.forEach((b, i) => (i === near ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+    if (stage) {
+      stage.t = t;
+      if (still()) stage.draw(0);
+    }
+  }
+
+  // The tour: a moment on each screen, then the next one. It ends by itself.
+  let playing = 0;
+  const pause = () => { cancelAnimationFrame(playing); playing = 0; tour.textContent = tour.dataset.play!; };
+  function play(from = Number(range.value)) {
+    if (from >= 5) from = 0;
+    let begin = 0;
+    tour.textContent = tour.dataset.pause!;
+    const step = (now: number) => {
+      begin ||= now;
+      const passed = (now - begin) / 1700;
+      const leg = Math.floor(passed);
+      const f = Math.min(1, (passed - leg) * 1.9);
+      const t = from + leg + f * f * (3 - 2 * f);
+      show(Math.min(5, t));
+      if (t >= 5) pause();
+      else playing = requestAnimationFrame(step);
+    };
+    playing = requestAnimationFrame(step);
+  }
+  tour.addEventListener('click', () => (playing ? pause() : play()));
+  range.addEventListener('input', () => { pause(); show(Number(range.value)); });
+  stops.forEach((b, i) => b.addEventListener('click', () => { pause(); show(i); }));
+  modes.forEach((b) => b.addEventListener('click', () => {
+    fixed = b.dataset.mode === 'fixed';
+    hero.classList.toggle('is-fixed', fixed);
+    modes.forEach((m) => m.setAttribute('aria-pressed', String(m === b)));
+    stops.forEach((s) => { const n = s.querySelector<HTMLElement>('[data-size]')!; n.textContent = fixed ? '16' : n.dataset.size!; });
+    if (stage) stage.fixed = fixed;
+    show(Number(range.value));
+  }));
+
+  beforeSeen(host, async () => {
+    try {
+      const [{ Stage }] = await Promise.all([import('../lib/stage'), document.fonts.load('800 40px "Anybody Variable"'), document.fonts.load('700 20px "Instrument Sans Variable"'), document.fonts.load('500 20px "Martian Mono Variable"')]);
+      stage = new Stage(host, JSON.parse(hero.dataset.app!), still());
+    } catch {
+      return; // no WebGL: the drawing stays
+    }
+    host.classList.add('live');
+    stage.fixed = fixed;
+    stage.t = Number(range.value);
+    stage.draw(0);
+    if (still()) { tour.hidden = true; return; }
+    whileSeen(host, () => stage!.start(), () => { stage!.stop(); pause(); });
+    if (Number(range.value) === 1 && !playing && scrollY < 200) setTimeout(() => { if (!playing && Number(range.value) === 1) play(1); }, 1200);
+  });
+</script>

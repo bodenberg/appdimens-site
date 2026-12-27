@@ -1,0 +1,90 @@
+---
+import downloads from '../data/downloads.json';
+import mcp from '../data/mcp.json';
+import skills from '../data/skills.json';
+import { github, published, zip } from '../lib/libraries';
+import { type Lang, link, translator } from '../lib/text';
+import Code from './Code.astro';
+import Table from './Table.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const out = published('appdimens-mcp');
+const bundle = downloads.find((d) => d.kind === 'mcp')!;
+const agents: [string, string, string][] = [
+  ['any', t('Any agent', 'Qualquer agente'), 'npx appdimens-skills'],
+  ['claude', 'Claude Code', '/plugin marketplace add bodenberg/appdimens-skills\n/plugin install appdimens-skills@appdimens'],
+  ['codex', 'Codex', 'codex plugin marketplace add bodenberg/appdimens-skills\ncodex plugin add appdimens-skills@appdimens'],
+  ['openclaw', 'OpenClaw', 'openclaw plugins install git:github.com/bodenberg/appdimens-skills\nopenclaw gateway restart'],
+  ['hermes', 'Hermes', 'hermes plugins install bodenberg/appdimens-skills --enable'],
+  ['orca', 'Orca', 'orca plugin install bodenberg/appdimens-skills'],
+];
+const setup = out
+  ? 'claude mcp add appdimens -- npx -y appdimens-mcp\n\n# Codex\ncodex mcp add appdimens -- npx -y appdimens-mcp'
+  : 'git clone https://github.com/bodenberg/appdimens-mcp\ncd appdimens-mcp && npm ci && npm run build\n\n# Claude Code\nclaude mcp add appdimens -- node "$PWD/dist/main.mjs"\n\n# Codex\ncodex mcp add appdimens -- node "$PWD/dist/main.mjs"';
+const asks: Record<string, string> = {
+  design: t('“Write this Flutter screen. The design is 412 × 917, with sizes 8, 16, 24 and 56.”', '“Escreva esta tela em Flutter. O desenho é 412 × 917, com tamanhos 8, 16, 24 e 56.”'),
+  sizes: t('“How large is 16.asdp on a phone, on an iPad Pro and on a TV?”', '“Quanto dá 16.asdp num celular, num iPad Pro e numa TV?”'),
+  rule: t('“I want a rule that stops growing at 1.4 times. Is this formula right?”', '“Quero uma regra que pare de crescer em 1,4 vez. Esta fórmula está certa?”'),
+  code: t('“Check this Compose code for sizes that will not adapt.”', '“Veja se este código Compose tem tamanhos que não se adaptam.”'),
+};
+---
+<section class="band agents" id="agents">
+  <div class="head">
+    <h2>{t('Your agent already speaks it', 'Seu agente já fala essa língua')}</h2>
+    <p class="lead">{t('Skills teach a coding agent to choose the right size. The MCP server lets any compatible agent discover the operations and run them.', 'As skills ensinam o agente de código a escolher o tamanho certo. O servidor MCP deixa qualquer agente compatível descobrir as operações e executá-las.')}</p>
+  </div>
+  <div class="skills">
+    <h3>{t(`${skills.length} skills`, `${skills.length} skills`)}</h3>
+    <p>{t('The agent first finds the screen the design was made for and what each element is meant to do. Then it writes the size, and a checker catches the usual mistakes.', 'O agente primeiro descobre para qual tela o desenho foi feito e o papel de cada elemento. Depois escreve o tamanho, e um verificador pega os erros comuns.')}</p>
+    <div class="tabs" data-tabs>
+      <div role="tablist" aria-label={t('Agent', 'Agente')}>{agents.map(([id, name], i) => <button type="button" role="tab" id={`tab-${id}`} aria-controls={`agent-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i ? -1 : 0}>{name}</button>)}</div>
+      {agents.map(([id, name, code], i) => <div role="tabpanel" id={`agent-${id}`} aria-labelledby={`tab-${id}`} hidden={i > 0}><Code lang={lang} code={code} name={name} /></div>)}
+    </div>
+    <ul class="list">{skills.map((s) => <li><a href={github('appdimens-skills', `skills/${s}`)}>{s.replace('appdimens-', '')}</a></li>)}</ul>
+    <p class="links"><a href={zip('appdimens-skills')}>{t('Download the skills (.zip)', 'Baixar as skills (.zip)')}</a><a href={github('appdimens-skills')}>{t('Repository', 'Repositório')}</a></p>
+  </div>
+  <div class="mcp" id="mcp">
+    <h3>{t(`MCP server, ${mcp.tools.length} tools`, `Servidor MCP, ${mcp.tools.length} ferramentas`)}</h3>
+    <p>{t('It only reads, sends nothing anywhere and needs no key. These are recorded answers of the real server.', 'Ele só lê, não envia nada a lugar nenhum e não precisa de chave. Estas são respostas gravadas do servidor real.')}</p>
+    <div class="ask" data-tabs>
+      <div role="tablist" aria-label={t('Example questions', 'Perguntas de exemplo')}>{mcp.demos.map((d, i) => <button type="button" role="tab" id={`tab-ask-${d.id}`} aria-controls={`ask-${d.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i ? -1 : 0}>{asks[d.id]}</button>)}</div>
+      {mcp.demos.map((d, i) => (
+        <div role="tabpanel" id={`ask-${d.id}`} aria-labelledby={`tab-ask-${d.id}`} hidden={i > 0}>
+          <pre tabindex="0" role="region" aria-label={t('Call', 'Chamada')}><code><b>{d.tool}</b> {JSON.stringify(d.input).replace(/([:,])(?=[[{"\d])/g, '$1 ')}</code></pre>
+          <div class="reply" lang="en"><Table text={d.answer} /></div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="connect">
+    <h3>{t('Connect the server', 'Conecte o servidor')}</h3>
+    <Code lang={lang} code={setup} name={t('Connect the MCP server', 'Conectar o servidor MCP')} />
+    <p class="links"><a href={link(`downloads/${bundle.name}`)} download>{t('Download for desktop apps (.mcpb, 3.2 MB)', 'Baixar para apps de computador (.mcpb, 3,2 MB)').replace(/3[.,]2/, (bundle.bytes / 1048576).toFixed(1).replace('.', lang === 'pt' ? ',' : '.'))}</a><a href={github('appdimens-mcp')}>{t('Repository', 'Repositório')}</a></p>
+    {!out && <p class="small">{t('Preview: not on npm yet, and the .mcpb file has not been tried in Claude Desktop yet.', 'Prévia: ainda não está no npm, e o arquivo .mcpb ainda não foi testado no Claude Desktop.')}</p>}
+  </div>
+</section>
+
+<script>
+  for (const tabs of document.querySelectorAll('[data-tabs]')) {
+    const all = [...tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const choose = (next: HTMLButtonElement, focus = false) => {
+      for (const b of all) {
+        const on = b === next;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')!)!.hidden = !on;
+      }
+      if (focus) next.focus();
+    };
+    all.forEach((b, i) => {
+      b.addEventListener('click', () => choose(b));
+      b.addEventListener('keydown', (e) => {
+        const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        choose(all[(to + all.length) % all.length]!, true);
+      });
+    });
+  }
+</script>

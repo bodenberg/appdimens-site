@@ -1,0 +1,93 @@
+---
+import { call } from '../lib/calls';
+import { factor, PREFIX, say, SCREENS, STRATEGIES } from '../lib/engine';
+import { ABOUT } from '../lib/strategies';
+import { DEVICE_NAMES, type Lang, translator } from '../lib/text';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const platforms: [string, string][] = [
+  ['android-compose', 'Compose'], ['android-views', 'Android Views'], ['android-xml', 'Android XML'], ['kmp', 'Kotlin Multiplatform'], ['apple', 'Swift'], ['flutter', 'Flutter'],
+  ['react-native', 'React Native'], ['web', 'CSS'], ['dotnet', '.NET'], ['qt', 'Qt'], ['gtk', 'GTK'], ['lvgl', 'LVGL'], ['roku', 'Roku'], ['python', 'Python'], ['php', 'PHP'], ['rust', 'Rust'], ['harmonyos', 'HarmonyOS'], ['go', 'Go'],
+];
+const top = Math.max(...SCREENS.map((s) => factor('auto', s)));
+---
+<section class="band calculator" id="calculator" data-calculator data-says={JSON.stringify(Object.fromEntries(STRATEGIES.map((s) => [s, ABOUT[s].says[lang]])))} data-none={t('This library has no such name', 'Esta biblioteca não tem esse nome')}>
+  <h2>{t('Read a size like a word', 'Leia um tamanho como uma palavra')}</h2>
+  <p class="lead">{t('A name says how the size grows, which side of the screen it follows and what it measures. Change any part.', 'O nome diz como o tamanho cresce, qual lado da tela ele segue e o que ele mede. Mude qualquer parte.')}</p>
+  <form>
+    <div class="spell">
+      <p class="word" aria-live="polite" data-word><b>16</b><b class="s">a</b><b class="x">s</b><b class="k">dp</b></p>
+      <p class="means" data-means>{ABOUT.auto.says[lang]}</p>
+    </div>
+    <div class="parts">
+      <label class="n">{t('Size you write', 'Tamanho que você escreve')}<input id="calc-n" name="n" type="number" inputmode="decimal" min="1" max="600" step="any" value="16" /></label>
+      <label class="s">{t('How it grows', 'Como cresce')}<select id="calc-s" name="s">{STRATEGIES.map((s) => <option value={s} selected={s === 'auto'}>{s}{PREFIX[s] ? ` (${PREFIX[s]})` : ''}</option>)}</select></label>
+      <label class="x">{t('Side it follows', 'Lado que segue')}<select id="calc-x" name="x"><option value="s">{t('smallest side (s)', 'menor lado (s)')}</option><option value="w">{t('width (w)', 'largura (w)')}</option><option value="h">{t('height (h)', 'altura (h)')}</option></select></label>
+      <label class="k">{t('What it measures', 'O que mede')}<select id="calc-k" name="k"><option value="dp">{t('layout (dp)', 'layout (dp)')}</option><option value="sp">{t('text (sp)', 'texto (sp)')}</option></select></label>
+      <label class="check"><input id="calc-a" name="a" type="checkbox" /> {t('Also follow the shape of the screen (a)', 'Seguir também o formato da tela (a)')}</label>
+    </div>
+  </form>
+  <div class="answer">
+    <ul class="bars" aria-label={t('Result on each screen', 'Resultado em cada tela')}>
+      {SCREENS.map((s) => { const f = factor('auto', s); return <li><span>{DEVICE_NAMES[s.id]![lang]} <small>{s.w} × {s.h}</small></span><i style={`--v:${f / top}`}></i><output>{say(16 * f, lang)}</output></li>; })}
+    </ul>
+    <dl class="calls">
+      {platforms.map(([id, name]) => <div><dt>{name}</dt><dd data-platform={id}>{call(id, 'asdp', 16) ? <button type="button" data-copy-self data-done={t('Copied', 'Copiado')}><code>{call(id, 'asdp', 16)}</code></button> : <em>{t('This library has no such name', 'Esta biblioteca não tem esse nome')}</em>}</dd></div>)}
+    </dl>
+  </div>
+</section>
+
+<script>
+  import { call } from '../lib/calls';
+  import { factor, PREFIX, say, SCREENS, tokenName, WHOLE, type Axis, type Strategy } from '../lib/engine';
+
+  const root = document.querySelector<HTMLElement>('[data-calculator]')!;
+  const form = root.querySelector('form')!;
+  const [n, s, x, k, a] = ['n', 's', 'x', 'k', 'a'].map((id) => root.querySelector<HTMLInputElement>(`#calc-${id}`)!) as [HTMLInputElement, HTMLInputElement, HTMLInputElement, HTMLInputElement, HTMLInputElement];
+  const word = root.querySelector('[data-word]')!;
+  const bars = [...root.querySelectorAll<HTMLElement>('.bars li')];
+  const cells = [...root.querySelectorAll<HTMLElement>('[data-platform]')];
+  const says: Record<string, string> = JSON.parse(root.dataset.says!);
+  const make = (cls: string, text: string) => { const b = document.createElement('b'); b.className = cls; b.textContent = text; return b; };
+
+  function update() {
+    const size = n.valueAsNumber;
+    if (!(size > 0 && size <= 600)) return; // still being typed
+    const strategy = s.value as Strategy;
+    x.disabled = WHOLE.has(strategy);
+    const axis = (x.disabled ? 's' : x.value) as Axis;
+    const text = k.value === 'sp';
+    word.replaceChildren(make('', String(size)), make('s', PREFIX[strategy]), make('x', axis), make('k', k.value), make('a', a.checked ? 'a' : ''));
+    root.querySelector('[data-means]')!.textContent = says[strategy]!;
+    const factors = SCREENS.map((screen) => factor(strategy, screen, axis, a.checked));
+    const top = Math.max(...factors);
+    bars.forEach((li, i) => {
+      li.querySelector('i')!.style.setProperty('--v', String(Math.max(0, factors[i]! / top)));
+      li.querySelector('output')!.textContent = say(size * factors[i]!, document.documentElement.lang);
+    });
+    const name = tokenName(strategy, axis, text, a.checked);
+    for (const cell of cells) {
+      const code = call(cell.dataset.platform!, name, size);
+      // Android XML only has whole numbers up to 600
+      const written = cell.dataset.platform === 'android-xml' && !Number.isInteger(size) ? null : code;
+      if (written) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.copySelf = '';
+        button.dataset.done = cell.closest('[data-calculator]')!.querySelector<HTMLElement>('[data-done]')?.dataset.done ?? '';
+        const c = document.createElement('code');
+        c.textContent = written;
+        button.append(c);
+        cell.replaceChildren(button);
+      } else {
+        const em = document.createElement('em');
+        em.textContent = root.dataset.none!;
+        cell.replaceChildren(em);
+      }
+    }
+  }
+  form.addEventListener('input', update);
+  form.addEventListener('submit', (e) => e.preventDefault());
+  update();
+</script>

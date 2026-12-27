@@ -1,0 +1,54 @@
+{
+  "name": "appdimens-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The website of AppDimens: interactive explanation, downloads, documentation, skills and MCP server.",
+  "author": "Jean Bodenberg",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bodenberg/appdimens-site.git"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "sync": "node scripts/sync.mjs",
+    "status": "node scripts/status.mjs",
+    "downloads": "node scripts/downloads.mjs",
+    "typecheck": "astro check",
+    "test": "node --test tests/unit/*.test.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22",
+    "@types/three": "^0.188.0",
+    "astro": "^7.5.3",
+    "esbuild": "^0.28.2",
+    "github-slugger": "^2.0.0",
+    "typescript": "5.9"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@fontsource-variable/anybody": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/martian-mono": "^6.0.1",
+    "katex": "^0.19.4",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "three": "^0.188.0",
+    "webdimens": "^3.2.1"
+  },
+  "overrides": {
+    "katex": "$katex",
+    "playwright-core": "1.63.0"
+  }
+}

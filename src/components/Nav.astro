@@ -1,0 +1,24 @@
+---
+import type { Lang } from '../lib/text';
+import { home, translator } from '../lib/text';
+import { github } from '../lib/libraries';
+import Mark from './Mark.astro';
+interface Props { lang: Lang; other: string; plain?: boolean }
+const { lang, other, plain } = Astro.props;
+const t = translator(lang);
+const at = (id: string) => `${home(lang)}#${id}`;
+---
+<a class="skip" href="#main">{t('Skip to content', 'Pular para o conteúdo')}</a>
+<header class:list={['nav', { plain }]}>
+  <a class="brand" href={home(lang)}><Mark /> AppDimens</a>
+  <nav aria-label={t('Main', 'Principal')}>
+    <a href={at('calculator')}>{t('Calculator', 'Calculadora')}</a>
+    <a href={at('libraries')}>{t('Libraries', 'Bibliotecas')}</a>
+    <a href={at('agents')}>{t('Skills and MCP', 'Skills e MCP')}</a>
+    <a href={at('docs')}>{t('Docs', 'Documentação')}</a>
+  </nav>
+  <div class="aside">
+    <a href={other} hreflang={lang === 'pt' ? 'en' : 'pt-BR'} lang={lang === 'pt' ? 'en' : 'pt-BR'}>{lang === 'pt' ? 'English' : 'Português'}</a>
+    <a href={github('appdimens')}>GitHub</a>
+  </div>
+</header>

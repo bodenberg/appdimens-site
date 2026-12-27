@@ -1,0 +1,98 @@
+{
+ "tools": [
+  "describe_appdimens",
+  "calculate_sizes",
+  "convert_design_sizes",
+  "convert_design_tokens",
+  "compare_tablet_override",
+  "convert_physical_units",
+  "fit_size",
+  "check_custom_strategies",
+  "check_config",
+  "check_code",
+  "search_docs",
+  "read_doc",
+  "check_project_files",
+  "inspect_project"
+ ],
+ "demos": [
+  {
+   "id": "design",
+   "tool": "convert_design_sizes",
+   "input": {
+    "values": [
+     8,
+     16,
+     24,
+     56
+    ],
+    "base_screen": {
+     "width": 412,
+     "height": 917
+    },
+    "platform": "flutter",
+    "check_on": [
+     {
+      "id": "ipad-pro-11"
+     }
+    ]
+   },
+   "answer": "Base screen 412×917, strategy auto, layout.\n\n| drawn | write | code | on the base screen | ipad-pro-11 (834×1194) |\n| --- | --- | --- | --- | --- |\n| 8 | 5.83asdp | 5.83.asdp | 8.01 | 11.1454 |\n| 16 | 11.65asdp | 11.65.asdp | 16 | 22.2717 |\n| 24 | 17.48asdp | 17.48.asdp | 24.01 | 33.417 |\n| 56 | 40.78asdp | 40.78.asdp | 56 | 77.9603 |"
+  },
+  {
+   "id": "sizes",
+   "tool": "calculate_sizes",
+   "input": {
+    "sizes": [
+     "16asdp",
+     "16sdp",
+     "18assp"
+    ],
+    "screens": [
+     {
+      "id": "medium-phone"
+     },
+     {
+      "id": "ipad-pro-11"
+     },
+     {
+      "width": 1920,
+      "height": 1080
+     }
+    ]
+   },
+   "answer": "| size | medium-phone (411×914) | ipad-pro-11 (834×1194) | 1920×1080 |\n| --- | --- | --- | --- |\n| 16asdp | 21.92 | 30.5877 | 32.6311 |\n| 16sdp | 21.92 | 44.48 | 57.6 |\n| 18assp | 24.66 | 34.4111 | 36.71 |\n\nLogical units (dp, pt, CSS px), except where px is written."
+  },
+  {
+   "id": "rule",
+   "tool": "check_custom_strategies",
+   "input": {
+    "formula": "base * min(sw / 360, 1.4)",
+    "screens": [
+     {
+      "width": 360,
+      "height": 800
+     },
+     {
+      "width": 600,
+      "height": 960
+     },
+     {
+      "width": 1280,
+      "height": 800
+     }
+    ]
+   },
+   "answer": "Valid: formula.\n\n| strategy | screen | factor | 16 becomes | text of 16 | rules |\n| --- | --- | --- | --- | --- | --- |\n| formula | 360×800 | 1.2 | 16 | 16 |  |\n| formula | 600×960 | 2 | 22.4 | 22.4 |  |\n| formula | 1280×800 | 2.6667 | 22.4 | 22.4 |  |"
+  },
+  {
+   "id": "code",
+   "tool": "check_code",
+   "input": {
+    "code": "Card(Modifier.padding(16.dp)) {\n  Text(\"Total\", fontSize = 18.ssp)\n}",
+    "file_name": "Total.kt"
+   },
+   "answer": "kotlin: 0 errors, 1 warning.\n- 1:23 warning [raw-unit] 16.dp is a fixed dp. Use a sdp value converted from the base screen: call convert_design_sizes with values [16], strategy \"scaled\" (or add design.baseScreen to appdimens.config.json), or mark the line \"// ad:fixed <reason>\"."
+  }
+ ]
+}

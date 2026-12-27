@@ -1,0 +1,38 @@
+---
+import { GUIDES } from '../lib/guides';
+import { github, published } from '../lib/libraries';
+import { type Lang, link, translator } from '../lib/text';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const pdf = (name: string) => `https://raw.githubusercontent.com/bodenberg/appdimens/main/DOCS/${name}.pdf`;
+const papers = [['AppDimens_Precision_Scaling', 'Precision scaling'], ['AppDimens_Precision_UI_Scaling', 'UI scaling'], ['AppDimens_Precision_Android_Scaling', 'Android scaling'], ['Beyond_DP_Scaling', 'Beyond DP']];
+// Reading the window by itself came after these versions
+const late = ([['Python', 'pypi', ''], ['Go', 'go', ''], ['Rust', 'crates', ''], ['.NET', 'Bodenberg.AppDimens.Maui.Sdps', '3.6.1'], ['games', 'appdimens-games', '3.2.0']] as const)
+  .filter(([, key, old]) => (published(key)?.version ?? '') === old).map(([name]) => (name === 'games' ? t('games', 'jogos') : name));
+const names = new Intl.ListFormat(lang === 'pt' ? 'pt-BR' : 'en', { type: 'conjunction' }).format(late);
+const wait = late.length ? ` ${t(`In ${names}, this is on the main branch and not in a published version yet.`, `Em ${names}, isso está na branch main e ainda não saiu em uma versão publicada.`)}` : '';
+const questions: [string, string][] = [
+  [t('Does it follow a window that changes size?', 'Ela acompanha uma janela que muda de tamanho?'), t('Yes. In an app with a screen, the library reads the window and keeps up with rotation, split screen, folding and resizing. You give a size by hand only where there is no screen, such as a server that draws a PDF.', 'Sim. Num app com tela, a biblioteca lê a janela e acompanha rotação, tela dividida, dobra e redimensionamento. Você só informa um tamanho onde não há tela, como num servidor que gera um PDF.') + wait],
+  [t('Does text still respect the size the person chose?', 'O texto ainda respeita o tamanho que a pessoa escolheu?'), t('Yes, with ssp and the other sp names. The em names ignore that choice on purpose; keep them for text that is part of a drawing.', 'Sim, com ssp e os outros nomes em sp. Os nomes terminados em “em” ignoram essa escolha de propósito; deixe-os para texto que faz parte de um desenho.')],
+  [t('What should not scale?', 'O que não deve escalar?'), t('Hairlines, borders and shadows. Everything else, use one strategy for layout and one for text, and keep them.', 'Linhas finas, bordas e sombras. No resto, use uma estratégia para layout e uma para texto, e mantenha as duas.')],
+  [t('Is it free?', 'É grátis?'), t('Yes, open source under the Apache 2.0 license, also for commercial apps.', 'Sim, código aberto com licença Apache 2.0, também para apps comerciais.')],
+];
+---
+<section class="band docs" id="docs">
+  <h2>{t('Read as much as you need', 'Leia só o que precisar')}</h2>
+  <div class="shelf">
+    <ol>{GUIDES.map((g) => <li><a href={link(`docs/${g.id}/`)}><b>{g.name[lang]}</b><span>{g.says[lang]}</span></a></li>)}</ol>
+    <div class="papers">
+      <h3>{t('To download', 'Para baixar')}</h3>
+      <ul>
+        {papers.map(([file, name]) => <li><a href={pdf(file!)}>{name} <small>PDF</small></a></li>)}
+        <li><a href="https://github.com/bodenberg/appdimens/archive/refs/heads/main.zip">{t('All guides and the test kit', 'Todos os guias e o kit de testes')} <small>ZIP</small></a></li>
+        <li><a href={github('appdimens', 'LLMS.txt')}>{t('Summary for AI agents', 'Resumo para agentes de IA')} <small>TXT</small></a></li>
+      </ul>
+      {lang === 'pt' && <p class="small">Os guias estão em inglês. O hub tem um <a href="https://github.com/bodenberg/appdimens#-resumo-em-português">resumo em português</a>, e a biblioteca web tem a <a href={github('appdimens-web', 'docs/pt-BR')}>documentação em português</a>.</p>}
+    </div>
+  </div>
+  <h3 class="ask-title">{t('Common questions', 'Perguntas comuns')}</h3>
+  <div class="questions">{questions.map(([q, a]) => <div><h4>{q}</h4><p>{a}</p></div>)}</div>
+</section>

@@ -1,0 +1,48 @@
+---
+import 'katex/dist/katex.min.css';
+import { getCollection, render } from 'astro:content';
+import Foot from '../../components/Foot.astro';
+import Head from '../../components/Head.astro';
+import Nav from '../../components/Nav.astro';
+import { GUIDES } from '../../lib/guides';
+import { github } from '../../lib/libraries';
+import { home, link } from '../../lib/text';
+
+export async function getStaticPaths() {
+  return (await getCollection('docs')).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const guide = GUIDES.find((g) => g.id === entry.id)!;
+const next = GUIDES[GUIDES.indexOf(guide) + 1];
+const toc = headings.filter((h) => h.depth === 2);
+---
+<!doctype html>
+<html lang="en">
+  <head><Head lang="en" title={`${guide.name.en}: AppDimens`} description={`${guide.says.en}. ${entry.data.title}.`} /></head>
+  <body>
+    <Nav lang="en" other={home('pt')} plain />
+    <div class="reader">
+      <nav aria-label="Guides"><ul>{GUIDES.map((g) => <li><a href={link(`docs/${g.id}/`)} aria-current={g === guide ? 'page' : undefined}>{g.name.en}</a></li>)}</ul></nav>
+      <main id="main" class="prose">
+        <h1>{entry.data.title}</h1>
+        <Content />
+        <p class="links end">{next && <a href={link(`docs/${next.id}/`)}>Next: {next.name.en}</a>}<a href={github('appdimens', entry.data.source)}>Edit on GitHub</a></p>
+      </main>
+      <aside aria-label="On this page"><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul></aside>
+    </div>
+    <Foot lang="en" other={home('pt')} />
+    <p id="said" class="hidden" role="status"></p>
+  </body>
+</html>
+<script>
+  // Wide tables scroll by themselves instead of the page
+  for (const table of document.querySelectorAll('.prose table')) {
+    const box = document.createElement('div');
+    box.className = 'scroll';
+    box.tabIndex = 0;
+    table.replaceWith(box);
+    box.append(table);
+  }
+  for (const formula of document.querySelectorAll<HTMLElement>('.prose .katex-display')) formula.tabIndex = 0;
+</script>

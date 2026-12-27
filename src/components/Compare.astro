@@ -1,0 +1,35 @@
+---
+/** The same 48 button on three screens, under three rules. The proportions are the real ones. */
+import { factor, round, type Strategy } from '../lib/engine';
+import { DEVICE_NAMES, type Lang, translator } from '../lib/text';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = translator(lang);
+const screens = [{ id: 'phone', w: 360, h: 780 }, { id: 'tablet', w: 720, h: 1080 }, { id: 'tv', w: 1920, h: 1080 }];
+const rules: { id: string; strategy: Strategy | null; name: string; code: string; says: string }[] = [
+  { id: 'fixed', strategy: null, name: t('Fixed', 'Fixo'), code: '48.dp', says: t('The same number everywhere. On the TV the button is a thin line.', 'O mesmo número em tudo. Na TV o botão vira uma linha fina.') },
+  { id: 'scaled', strategy: 'scaled', name: t('Proportional', 'Proporcional'), code: '48.sdp', says: t('Always the same share of the screen. Right between phones, heavy on a TV.', 'Sempre a mesma parte da tela. Certo entre celulares, pesado na TV.') },
+  { id: 'auto', strategy: 'auto', name: 'Auto', code: '48.asdp', says: t('Proportional on phones, calmer on large screens. The button looks right on all three.', 'Proporcional em celulares, mais calmo em telas grandes. O botão fica certo nas três.') },
+];
+const value = (s: Strategy | null, screen: { w: number; h: number }) => 48 * (s ? factor(s, screen) : 1);
+---
+<section class="band compare" id="problem">
+  <h2>{t('One button, three screens', 'Um botão, três telas')}</h2>
+  <p class="lead">{t('A button drawn 48 high on a phone design. Choose the rule and watch its share of each screen.', 'Um botão desenhado com 48 de altura para celular. Escolha a regra e veja quanto de cada tela ele ocupa.')}</p>
+  <div class="rules">
+    {rules.map((r) => <input type="radio" name="rule" id={`rule-${r.id}`} value={r.id} checked={r.id === 'auto'} />)}
+    <div class="labels">{rules.map((r) => <label for={`rule-${r.id}`} data-rule={r.id}><b>{r.name}</b><code>{r.code}</code></label>)}</div>
+    <div class="says">{rules.map((r) => <p data-rule={r.id}>{r.says}</p>)}</div>
+    <div class="screens">
+      {screens.map((s) => (
+        <figure class={s.id} style={`--w:${s.w};--h:${s.h};--fixed:${value(null, s)};--scaled:${value('scaled', s)};--auto:${value('auto', s)}`}>
+          <div class="glass"><i></i><i></i><i></i><b>{t('Buy', 'Comprar')}</b></div>
+          <figcaption>
+            <strong>{DEVICE_NAMES[s.id]![lang]}</strong> {s.w} × {s.h}
+            {rules.map((r) => <span data-rule={r.id}>{t(`${round(value(r.strategy, s), 0)} high, ${round((value(r.strategy, s) / Math.min(s.w, s.h)) * 100, 0)}% of the short side`, `${round(value(r.strategy, s), 0)} de altura, ${round((value(r.strategy, s) / Math.min(s.w, s.h)) * 100, 0)}% do lado menor`)}</span>)}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
