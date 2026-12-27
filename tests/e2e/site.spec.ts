@@ -67,9 +67,9 @@ test('the first screen follows the ruler', async ({ page }) => {
 
 test('the tour plays, can be paused, and does not start with reduced motion', async ({ page }) => {
   await page.goto('');
-  await expect(page.locator('.stage.live')).toBeVisible();
+  await expect(page.locator('.stage.live')).toBeVisible({ timeout: 15_000 });
   const tour = page.locator('[data-tour]');
-  await expect(tour).toHaveText('Pause', { timeout: 5000 });
+  await expect(tour).toHaveText('Pause', { timeout: 20_000 }); // software 3D on a CI machine is slow to begin
   await tour.click();
   const stopped = await page.locator('#screen').inputValue();
   await page.waitForTimeout(400);

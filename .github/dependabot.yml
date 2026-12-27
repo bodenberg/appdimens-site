@@ -5,6 +5,13 @@ updates:
     schedule: { interval: weekly }
     groups:
       npm: { patterns: ['*'] }
+    ignore:
+      # @astrojs/check does not accept TypeScript 7 yet
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # The types follow the Node version the site is built with
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

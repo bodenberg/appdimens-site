@@ -7,6 +7,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   fullyParallel: true,
+  workers: process.env.CI ? 1 : undefined, // the 3D scenes run on the processor there: two at a time starve each other
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: {
     baseURL: 'http://localhost:4323/appdimens-site/',
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(existsSync(installed) ? { executablePath: installed } : {}) },

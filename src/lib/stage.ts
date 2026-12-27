@@ -7,6 +7,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { factor, say, screenAt } from './engine';
+import { Pace } from './pace';
 import { PanelGeometry, RingGeometry } from './ring';
 
 export interface StageText { hello: string; go: string }
@@ -113,6 +114,7 @@ export class Stage {
   private frame = 0;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
+  private readonly pace = new Pace();
   private readonly camera = new PerspectiveCamera(28, 1, 0.1, 60);
   private readonly device = new Group();
   private readonly ring = new RingGeometry();
@@ -193,18 +195,19 @@ export class Stage {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    this.renderer.setPixelRatio(this.pace.ratio);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
-  start() { if (!this.running) { this.running = true; this.frame = requestAnimationFrame(this.loop); } }
+  start() { if (!this.running) { this.running = true; this.last = performance.now(); this.frame = requestAnimationFrame(this.loop); } }
   stop() { this.running = false; cancelAnimationFrame(this.frame); }
 
   private last = 0;
   private readonly loop = (now: number) => {
     if (!this.running) return;
+    if (this.last && this.pace.slow(now - this.last)) this.resize();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     this.draw(dt, now / 1000);

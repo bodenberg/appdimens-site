@@ -4,6 +4,7 @@ import {
   MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { curveAt, factor, STRATEGIES, type Strategy } from './engine';
+import { Pace } from './pace';
 
 const STEPS = 80;
 const WIDE = 9;
@@ -22,6 +23,7 @@ export class Ribbons {
   private readonly weight = new Map<Strategy, number>();
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
+  private readonly pace = new Pace();
   private readonly camera = new PerspectiveCamera(30, 1, 0.1, 80);
   private readonly world = new Group();
   private readonly ribbons = new Map<Strategy, Mesh<BufferGeometry, MeshStandardMaterial>>();
@@ -84,7 +86,7 @@ export class Ribbons {
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.host;
     if (!w || !h) return;
-    this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    this.renderer.setPixelRatio(this.pace.ratio);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.position.set(0, 6.6, Math.max(17.5, 26 / this.camera.aspect));
@@ -97,6 +99,7 @@ export class Ribbons {
 
   private readonly loop = (now: number) => {
     if (!this.running) return;
+    if (this.last && this.pace.slow(now - this.last)) this.resize();
     this.draw(Math.min(0.05, (now - this.last) / 1000));
     this.last = now;
     this.frame = requestAnimationFrame(this.loop);
