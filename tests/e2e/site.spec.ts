@@ -132,6 +132,14 @@ test('the cursor frames what can be pressed and leaves text alone', async ({ pag
   await expect(page.locator('html')).not.toHaveClass(/measuring/);
 });
 
+test('a font that does not arrive does not stop the 3D scenes', async ({ page }) => {
+  await page.route('**/*.woff2', (route) => route.abort());
+  await page.goto('');
+  await expect(page.locator('.stage.live')).toBeVisible();
+  await page.locator('.ribbons').scrollIntoViewIfNeeded();
+  await expect(page.locator('.ribbons.live')).toBeVisible();
+});
+
 test('without JavaScript or WebGL the content is still there', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

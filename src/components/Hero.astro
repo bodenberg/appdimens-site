@@ -41,7 +41,7 @@ const start = 1;
 
 <script>
   import { factor, round, say, screenAt, SCREENS } from '../lib/engine';
-  import { beforeSeen, still, whileSeen } from '../lib/reveal';
+  import { beforeSeen, fontsReady, still, whileSeen } from '../lib/reveal';
   import type { Stage } from '../lib/stage';
 
   const hero = document.querySelector<HTMLElement>('[data-hero]')!;
@@ -102,7 +102,7 @@ const start = 1;
 
   beforeSeen(host, async () => {
     try {
-      const [{ Stage }] = await Promise.all([import('../lib/stage'), document.fonts.load('800 40px "Anybody Variable"'), document.fonts.load('700 20px "Instrument Sans Variable"'), document.fonts.load('500 20px "Martian Mono Variable"')]);
+      const [{ Stage }] = await Promise.all([import('../lib/stage'), fontsReady('800 40px "Anybody Variable"', '700 20px "Instrument Sans Variable"', '500 20px "Martian Mono Variable"')]);
       stage = new Stage(host, JSON.parse(hero.dataset.app!), still());
     } catch {
       return; // no WebGL: the drawing stays

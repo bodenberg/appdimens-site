@@ -37,7 +37,7 @@ const path = (s: (typeof STRATEGIES)[number]) => Array.from({ length: 41 }, (_, 
 
 <script>
   import { factor, say, SCREENS, type Strategy } from '../lib/engine';
-  import { beforeSeen, still, whileSeen } from '../lib/reveal';
+  import { beforeSeen, fontsReady, still, whileSeen } from '../lib/reveal';
   import type { Ribbons } from '../lib/ribbons';
 
   const root = document.querySelector<HTMLElement>('[data-strategies]')!;
@@ -70,7 +70,7 @@ const path = (s: (typeof STRATEGIES)[number]) => Array.from({ length: 41 }, (_, 
   beforeSeen(host, async () => {
     try {
       const { Ribbons } = await import('../lib/ribbons');
-      await document.fonts.load('600 44px "Instrument Sans Variable"');
+      await fontsReady('600 44px "Instrument Sans Variable"');
       ribbons = new Ribbons(host, names, still());
     } catch {
       return; // no WebGL: the flat chart stays
