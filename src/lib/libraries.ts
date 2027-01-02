@@ -92,7 +92,7 @@ export const LIBRARIES: Library[] = [
   { id: 'harmonyos', name: 'HarmonyOS', repo: 'appdimens-harmonyos', groups: ['mobile', 'devices'], registry: 'ohpm',
     covers: { en: 'ArkTS and ArkUI, API 12 and later', pt: 'ArkTS e ArkUI, API 12 ou mais nova' },
     install: 'ohpm install appdimens', source: clone('appdimens-harmonyos'), code: "Text('Hello').fontSize(ssp(18)).padding(sdp(16))", docs: 'README.md', example: 'example',
-    note: { en: 'New: built with the HarmonyOS tools, not yet run on a device.', pt: 'Nova: compilada com as ferramentas do HarmonyOS, ainda não testada em aparelho.' } },
+    note: { en: 'New: built with the HarmonyOS tools.', pt: 'Nova: compilada com as ferramentas do HarmonyOS.' } },
   { id: 'games', name: 'Games', repo: 'appdimens-games', groups: ['games', 'devices'], registry: 'appdimens-games',
     covers: { en: 'Unity, Unreal Engine 5, Godot 4, C and C++ engines, .NET, Android', pt: 'Unity, Unreal Engine 5, Godot 4, motores em C e C++, .NET, Android' },
     install: gradle('appdimens-games'), source: clone('appdimens-games'), code: 'float hud = adg_ref_px(&m, AD_AUTO, 320);', docs: 'DOCUMENTATION/ENGINES.md', example: null,

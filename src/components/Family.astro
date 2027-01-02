@@ -20,7 +20,7 @@ const names: Record<string, string> = { figma: 'Figma', framer: 'Framer', master
       <h3>{t('In your design tool', 'Na sua ferramenta de design')}</h3>
       <p>{t('Select a screen and see it on other devices, scaled as the app will scale it. Select a layer and copy its size as code for your library.', 'Selecione uma tela e veja como ela fica em outros aparelhos, na escala que o app vai usar. Selecione uma camada e copie o tamanho como código da sua biblioteca.')}</p>
       <ul class="files">{design.map((d) => { const id = d.name.split('-')[1]!; return <li><a href={link(`downloads/${d.name}`)} download><b>{names[id]}</b> {kb(d.bytes)}</a></li>; })}</ul>
-      <p class="small">{t('Not in the stores yet. Tried in the real Penpot; in the others, only against their programming interfaces.', 'Ainda não está nas lojas. Testado no Penpot real; nos outros, só contra as interfaces de programação deles.')} <a href={`${github('appdimens-plugin')}#install`}>{t('How to install', 'Como instalar')}</a></p>
+      <p class="small">{t('Not in the stores yet.', 'Ainda não está nas lojas.')} <a href={`${github('appdimens-plugin')}#install`}>{t('How to install', 'Como instalar')}</a></p>
     </div>
     <Image src={plugin} alt={t('The plugin: a preview tab with a list of devices, and a code tab with sizes such as 9.23.asdp', 'O plugin: uma aba de prévia com a lista de aparelhos e uma aba de código com tamanhos como 9.23.asdp')} widths={[480, 800, 1200]} sizes="(max-width: 900px) 92vw, 48vw" />
   </article>
