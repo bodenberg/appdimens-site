@@ -61,7 +61,7 @@ const asks: Record<string, string> = {
     <h3>{t('Connect the server', 'Conecte o servidor')}</h3>
     <Code lang={lang} code={setup} name={t('Connect the MCP server', 'Conectar o servidor MCP')} />
     <p class="links"><a href={link(`downloads/${bundle.name}`)} download>{t('Download for desktop apps (.mcpb, 3.2 MB)', 'Baixar para apps de computador (.mcpb, 3,2 MB)').replace(/3[.,]2/, (bundle.bytes / 1048576).toFixed(1).replace('.', lang === 'pt' ? ',' : '.'))}</a><a href={github('appdimens-mcp')}>{t('Repository', 'Repositório')}</a></p>
-    {!out && <p class="small">{t('Preview: not on npm yet, and the .mcpb file has not been tried in Claude Desktop yet.', 'Prévia: ainda não está no npm, e o arquivo .mcpb ainda não foi testado no Claude Desktop.')}</p>}
+    {!out && <p class="small">{t('Not on npm yet.', 'Ainda não está no npm.')}</p>}
   </div>
 </section>
 
