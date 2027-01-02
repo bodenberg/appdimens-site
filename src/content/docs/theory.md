@@ -8,7 +8,8 @@ source: "DOCS/THEORY.md"
 > **In plain words.** This page is the *math* behind AppDimens: the exact formula each strategy uses to turn your `16` into the right size for the current screen.
 > **You don't need it to use the libraries** — for that, read the [Beginner's Guide](../guide/) and [Examples](../examples/).
 > Read on if you want to know *why* the sizes come out the way they do, or to check that every platform computes the same numbers.
-> The formulas are identical in all AppDimens libraries (Android, KMP, iOS, Flutter, React Native, Web, .NET, Games — all at 3.2.0, Web at 3.2.1, .NET at 3.6.1).
+> The formulas are identical in all AppDimens libraries: Android, KMP, iOS, Flutter, React Native, Web, .NET, Qt, GTK, LVGL, Roku, Python, PHP, Rust, HarmonyOS, Go and Games. The [conformance kit](https://github.com/bodenberg/appdimens/blob/main/conformance/README.md) checks each one with the same 15 360 cases.
+> `appdimens-sdps` and `appdimens-ssps` (Android XML) offer only the `scaled` strategy, as ready-made resources.
 
 A formal, library-faithful account of the scaling kernels published by
 **`appdimens-dynamic`** (Jetpack Compose 3.x and parallel Kotlin View bindings).
@@ -57,13 +58,13 @@ and in [MIGRATION.md](../migration/).
    - 5.6 [`fluid` — clamped affine band](#56-fluid--clamped-affine-band)
    - 5.7 [`interpolated` — fixed/linear midpoint](#57-interpolated--fixedlinear-midpoint)
    - 5.8 [`diagonal` — Euclidean kernel](#58-diagonal--euclidean-kernel)
-   - 5.9 [`perimeter` — $L^{1}$ kernel](#59-perimeter--l1-kernel)
+   - 5.9 [`perimeter` — L1 kernel](#59-perimeter--l1-kernel)
    - 5.10 [`fill` and `fit` — extremum ratios](#510-fill-and-fit--extremum-ratios)
    - 5.11 [`density` — dpi‑bucket kernel](#511-density--dpi-bucket-kernel)
    - 5.12 [`custom` — user‑defined kernel](#512-custom--user-defined-kernel)
 6. [Constraint‑based geometry: the `resize` subsystem](#6-constraint-based-geometry-the-resize-subsystem)
 7. [Physical units (mm, cm, in)](#7-physical-units-mm-cm-in)
-8. [Numerical comparison across a sweep of $sw$](#8-numerical-comparison-across-a-sweep-of-sw)
+8. [Numerical comparison across a sweep of sw](#8-numerical-comparison-across-a-sweep-of-sw)
 9. [Engineering invariants (no curves here)](#9-engineering-invariants-no-curves-here)
 10. [Comparative discussion and limits](#10-comparative-discussion-and-limits)
 11. [References](#11-references)
@@ -152,12 +153,12 @@ and
 | $s_{\min}, s_{\max}$ | $\min(w,h)$, $\max(w,h)$ | runtime | derived |
 | $W_0$ | Reference shorter side | $300\,\text{dp}$ | `BASE_WIDTH_DP` |
 | $H_0$ | Reference longer side | $533\,\text{dp}$ | `BASE_HEIGHT_DP` |
-| $D_0$ | Reference diagonal $\sqrt{W_0^2 + H_0^2}$ | $611.6305\,\text{dp}$ | `BASE_DIAGONAL_DP` |
+| $D_0$ | Reference diagonal $\sqrt{W_0^2 + H_0^2}$ | $611.6305\,\text{dp}$ (the constant every library ships; the exact root is $611.6282$, a difference of 0.0004 %) | `BASE_DIAGONAL_DP` |
 | $P_0$ | Reference perimeter‑sum $W_0 + H_0$ | $833\,\text{dp}$ | `BASE_PERIMETER_DP` |
 | $\rho_0$ | Reference aspect ratio | $1.78$ | `REFERENCE_ASPECT_RATIO` |
 | $\rho$ | Live aspect ratio $s_{\max}/s_{\min}$ | runtime | derived |
-| $\hat\rho$ | Normalised aspect $\rho/\rho_0$ | runtime | `factors.normalizedAr` |
-| $L_\rho$ | $\ln \hat\rho$ | runtime | `factors.logNormalizedAr` |
+| $\hat\rho$ | Normalised aspect $\rho/\rho_0$ | runtime | `DimenMetrics.normalizedAspectRatio` |
+| $L_\rho$ | $\ln \hat\rho$ | runtime | `DimenMetrics.logNormalizedAspectRatio` |
 | $\iota$ | $1/W_0 = 1/300$ | $0.0033\overline{3}$ | `INV_BASE_RATIO` |
 | $\varepsilon$ | Default adjustment scale $0.10/30$ | $0.0033\overline{3}$ | `ADJUSTMENT_SCALE` |
 | $\kappa$ | Default sensitivity $0.08/30$ | $0.002\overline{6}$ | `SENSITIVITY_DEFAULT` |
@@ -168,10 +169,10 @@ phone in portrait" baseline. Choosing these constants over, say, an iOS or web
 viewport keeps the library compatible with Android's `smallest‑width`
 resource‑qualifier conventions [\[1, §Configuration\]](#11-references).
 
-The library publishes outputs in `Float` (IEEE 754 32‑bit) throughout. Test
-suites validate curves to a deterministic delta of $< 0.05\,\text{dp}$, which
-is one order of magnitude tighter than the visual resolution of a $1\,\text{dp}$
-unit; cf. the per-strategy `*FormulasTest` suites (e.g. [`AutoFormulasTest`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library-auto/src/test/java/com/appdimens/dynamic/compose/auto/AutoFormulasTest.kt)).
+The library publishes outputs in `Float` (IEEE 754 32‑bit) throughout. Its test
+suites compare the curves with the formulas to within $0.05\,\text{dp}$ or
+tighter, and the [conformance kit](../specification/) states the tolerance
+every library has to meet; cf. the per-strategy `*FormulasTest` suites (e.g. [`AutoFormulasTest`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library-auto/src/test/java/com/appdimens/dynamic/compose/auto/AutoFormulasTest.kt)).
 
 ---
 
@@ -198,16 +199,16 @@ shorter side [\[1\]](#11-references).
 
 ### 3.2 Inverter
 
-Inverters swap the axis when orientation flips — e.g. a `sdp` surface that
-becomes "the height of a portrait phone" once rotated landscape. The valid
-swaps are listed in `Inverter`:
+Inverters replace the axis in one orientation and leave it alone in the other —
+e.g. a `sdp` surface that reads the height while the window is in portrait
+(`sdpPh`). In each name, the letter `P`/`L` is the orientation in which the
+inverter acts. The valid replacements are listed in `Inverter`:
 
-$$
-\text{PH}\leftrightarrow\text{LW},\quad \text{PW}\leftrightarrow\text{LH},\quad \text{LH}\leftrightarrow\text{PW},\quad \text{LW}\leftrightarrow\text{PH},
-$$
-$$
-\text{SW}\leftrightarrow\text{LH},\quad \text{SW}\leftrightarrow\text{LW},\quad \text{SW}\leftrightarrow\text{PH},\quad \text{SW}\leftrightarrow\text{PW}.
-$$
+| On | Inverters |
+|:---|:---|
+| $sw$ | `SW_TO_PH`, `SW_TO_PW`, `SW_TO_LH`, `SW_TO_LW` |
+| $h$ | `PH_TO_LW`, `LH_TO_PW` |
+| $w$ | `PW_TO_LH`, `LW_TO_PH` |
 
 API surfaces such as `sdpLw`, `sdpPh`, `hdpLw`, … bake an inverter into the
 property name; the resolver lives in
@@ -236,48 +237,56 @@ mould shares its definition.
 
 ### 4.1 Pre-aggregated affine mould (default sensitivity)
 
-For the default sensitivity $\kappa = 0.0026\overline{6}$
-(`SENSITIVITY_DEFAULT`), the mould is the pre‑aggregated factor
-`arMultiplier`:
+This is the form used by `scaled` and by the `percent` tokens. For the default
+sensitivity $\kappa = 0.0026\overline{6}$ (`SENSITIVITY_DEFAULT`) and the
+effective axis $d$ of [§3](#3-effective-axis-selection-qualifier-inverter-multi-window):
 
 $$
-M_\rho^{(\kappa)} \;=\; 1 + (sw - W_0)\bigl(\varepsilon + \kappa\,L_\rho\bigr),
+M_\rho^{(\kappa)} \;=\; 1 + (d - W_0)\bigl(\varepsilon + \kappa\,L_\rho\bigr),
 \qquad L_\rho = \ln\!\bigl(\rho/\rho_0\bigr).
 $$
 
-It is computed once per configuration change inside
-`DimenCache.updateFactors` and stored as `factors.arMultiplier`. Three
+For the most common case, $d = sw$, it is computed once per window snapshot and
+stored as `DimenMetrics.defaultScaledAspectRatioMultiplier`. Three
 observations:
 
-- At reference scale ($sw = W_0$) the factor collapses to $1$ — the mould is
+- At reference scale ($d = W_0$) the factor collapses to $1$ — the mould is
   identity on the baseline canvas.
-- The mould is **affine** in $sw$ with slope $\varepsilon + \kappa L_\rho$. For
+- The mould is **affine** in $d$ with slope $\varepsilon + \kappa L_\rho$. For
   the reference aspect $\rho = \rho_0$ we have $L_\rho = 0$ and the mould
-  collapses to $1 + (sw - W_0)\varepsilon$ — i.e. it degenerates to a pure
+  collapses to $1 + (d - W_0)\varepsilon$ — i.e. it degenerates to a pure
   proportional factor whose slope is precisely $\iota = 1/W_0$.
 - Larger‑than‑reference aspects ($\rho > \rho_0$ ⇒ $L_\rho > 0$) push the
   multiplier slightly *above* the proportional baseline; squarer panels
-  ($L_\rho < 0$) push it slightly below.
+  ($L_\rho < 0$) push it slightly below (when $d > W_0$; below $W_0$ the signs
+  swap).
 
 ### 4.2 User-injected sensitivity
 
-A call may inject a custom $k$ via `customSensitivityK`. The formula in
-`DimenCache.calculateRawScaling` becomes
+A call may inject a custom $k$ via `customSensitivityK`. The formula becomes
 
 $$
-M_\rho^{(k)} \;=\; 1 + (sw - W_0)\bigl(\varepsilon + k\,L_\rho\bigr),
+M_\rho^{(k)} \;=\; 1 + (d - W_0)\bigl(\varepsilon + k\,L_\rho\bigr),
 $$
 
-i.e. the same affine pattern with $\kappa$ replaced by $k$. A second
-pre‑computed mould `aspectRatioMul = 1 + \kappa L_\rho` is published by
-`ScreenFactors` for kernels that need a $sw$‑independent multiplier (used by
-the `auto`, `power`, `logarithmic`, `interpolated`, `diagonal`, `perimeter`,
-`fluid`, `fill`, `fit`, and `density` paths in their `*a` variants).
+i.e. the same affine pattern with $\kappa$ replaced by $k$.
+
+The other kernels use a second mould, which does not depend on the axis:
+
+$$
+A_\rho^{(k)} \;=\; 1 + k\,L_\rho \qquad (k = \kappa \text{ by default}).
+$$
+
+It multiplies the kernel in the `*a` variants of `auto`, `power`,
+`logarithmic`, `interpolated`, `diagonal`, `perimeter`, `fluid`, `fill`, `fit`
+and `density`. The default value is stored as
+`DimenMetrics.defaultAspectRatioMultiplier`. With the default $\kappa$ its effect
+is small by construction: at $21{:}9$, $A_\rho \approx 1.0007$.
 
 ### 4.3 How \ln(\rho/\rho_0) is evaluated
 
 $L_\rho$ depends only on the window, so the library evaluates the exact natural
-logarithm once per configuration change, inside `DimenCache.updateFactors`, and
+logarithm once, when the window snapshot (`DimenMetrics`) is created, and
 every token reads the stored value. Versions
 before 3.1.7 used a table of pre‑computed ratios there. `fastLn` returns $0$ for
 a ratio that is not finite and positive, which switches the mould off.
@@ -296,8 +305,10 @@ behave well on the reference canvas.
 
 Every kernel below is presented as a clean mathematical function $K_S(b,d)$ of
 the base $b$ and the effective axis $d$, followed by its growth profile and
-analytic properties. The `*a` variant multiplies the result by the mould of
-[§4](#4-the-aspect-ratio-mould-the-optional-a-suffix); the `*i` variant gates
+analytic properties. The `*a` variant applies the mould of
+[§4](#4-the-aspect-ratio-mould-the-optional-a-suffix): it replaces the factor in
+`scaled` and `percent` ([§4.1](#41-pre-aggregated-affine-mould-default-sensitivity))
+and multiplies the result in the others ([§4.2](#42-user-injected-sensitivity)); the `*i` variant gates
 the call behind the multi‑window bypass. Implementation pointers are in
 [Appendix B](#appendix-b--source-pointers).
 
@@ -333,9 +344,8 @@ $$
 $$
 
 **Pre‑aggregation.** When the call resolves to $d = sw$ with the default
-inverter, the factor $d/W_0$ is the cached scalar `factors.scale`, computed in
-`updateFactors` and consumed in `calculateRawScaling`; one multiplication
-suffices per call.
+inverter, the factor $d/W_0$ is the scalar `DimenMetrics.scale`, computed when
+the window snapshot is created; one multiplication suffices per call.
 
 **Growth profile.** Linear in $d$ with slope $b/W_0$. Tablets and TVs grow at
 the same rate as phones — sometimes desired, sometimes aggressive (see
@@ -343,9 +353,9 @@ the same rate as phones — sometimes desired, sometimes aggressive (see
 
 **`*a` mould.** The `scaled` `*a` family does **not** multiply by $M_\rho$ on
 top of a separate proportional term; it replaces the kernel by the
-pre‑aggregated `arMultiplier` directly:
+pre‑aggregated multiplier of [§4.1](#41-pre-aggregated-affine-mould-default-sensitivity) directly:
 $f_{\text{scaled}^a}(b,c) = b \cdot M_\rho^{(\kappa)}$. At reference aspect
-this collapses to $b\,\iota\,sw$, recovering the bare kernel exactly.
+this collapses to $b\,\iota\,d$, recovering the bare kernel exactly.
 
 ### 5.2 `auto` — piecewise linear/logarithmic kernel (BALANCED)
 
@@ -371,7 +381,7 @@ breathe.
 
 **Implementation.** `calculateAutoDpCompose` in
 [`DimenAutoDp.kt`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library-auto/src/main/java/com/appdimens/dynamic/compose/auto/DimenAutoDp.kt).
-The phone leg reduces to the same pre‑aggregated `factors.scale` as `scaled`.
+The phone leg reduces to the same pre‑aggregated `DimenMetrics.scale` as `scaled`.
 
 ### 5.3 `percent` — linear kernel + literal `space*` percentages (PERCENTAGE)
 
@@ -414,8 +424,8 @@ linear kernel and reins in tablet/TV sizes without ever clamping. For the
 default $n = 0.75$, doubling $d$ multiplies the output by $2^{0.75}\approx 1.68$
 (vs. $2$ for `scaled`).
 
-**Pre‑aggregation.** `factors.powerScale = (sw/W_0)^{0.75}` is computed once
-per configuration change for the $sw$+default‑inverter path; the call cost is
+**Pre‑aggregation.** `DimenMetrics.powerScale` $= (sw/W_0)^{0.75}$ is computed once
+per window snapshot for the $sw$+default‑inverter path; the call cost is
 a single multiplication. Other qualifiers evaluate `Math.pow` inline.
 
 ### 5.5 `logarithmic` — Weber–Fechner damped kernel
@@ -431,16 +441,17 @@ $$
 \qquad \beta = 0.4.\,}
 $$
 
-**Continuity.** $K_{\text{log}}$ is $C^{1}$ at $d = W_0$ (both pieces hit
-$1$, both first derivatives equal $\beta/W_0$). It is the only kernel with
-explicit symmetric behaviour for very small and very large canvases.
+**Continuity.** The two pieces are the same function written twice, because
+$-\ln(W_0/d) = \ln(d/W_0)$. $K_{\text{log}}$ is therefore smooth everywhere, with
+value $b$ and slope $\beta\,b/W_0$ at $d = W_0$. Halving the canvas removes as much
+as doubling it adds.
 
 **Psychophysical motivation.** The Weber–Fechner law [\[2\]](#11-references)
 states that perceived magnitude grows logarithmically with stimulus
 intensity, $\psi = k \ln(I/I_0)$. The `logarithmic` kernel transposes this
 idea to *device extent*, treating the canvas as the stimulus.
 
-**Pre‑aggregation.** `factors.logScale` caches the result for $sw$+default
+**Pre‑aggregation.** `DimenMetrics.logarithmicScale` caches the result for $sw$+default
 inverter. See
 [`DimenLogarithmicDp.kt`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library-logarithmic/src/main/java/com/appdimens/dynamic/compose/logarithmic/DimenLogarithmicDp.kt).
 
@@ -477,9 +488,9 @@ $$
 `scaled`. Useful when the base token already looks acceptable on phones but
 should not stay static on tablets.
 
-The $1/2$ blend is fixed in the library — there is no per‑call exponent. For
-custom blends the user can express the same shape through `scaledDp().screen(…)`
-overloads or compose two strategies manually.
+The $1/2$ blend is fixed in the library. For another blend, use the
+interpolated curve of a [custom strategy](#512-custom--user-defined-kernel), where
+the weight $t$ is a parameter.
 
 ### 5.8 `diagonal` — Euclidean kernel
 
@@ -490,8 +501,8 @@ $$
 $$
 
 The qualifier `SMALL_WIDTH`/`WIDTH`/`HEIGHT` does not change the diagonal — the
-formula always reads both sides of the window. `factors.diagonalScale` caches
-the scalar per configuration; cf.
+formula always reads both sides of the window. `DimenMetrics.diagonalScale` keeps
+the scalar per window snapshot; cf.
 [`DimenDiagonalDp.kt`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library-diagonal/src/main/java/com/appdimens/dynamic/compose/diagonal/DimenDiagonalDp.kt).
 
 **Geometric interpretation.** $K_{\text{diag}}$ is the $L^{2}$ norm of the
@@ -499,7 +510,7 @@ window normalised to the reference frame. For canvases within the same aspect
 ratio it behaves like a uniform scaling, with the canvas itself substituting
 the chosen axis.
 
-### 5.9 `perimeter` — L<sup>1</sup> kernel
+### 5.9 `perimeter` — L1 kernel
 
 The $L^{1}$ companion of `diagonal`:
 
@@ -511,7 +522,7 @@ For the reference frame, $s_{\min} + s_{\max} = P_0 = 833$, so
 $K_{\text{perim}}(b, c_0) = b$. Two canvases with the same diagonal but
 different aspects can disagree on the perimeter ratio — `perimeter` weights
 both sides linearly while `diagonal` weights them quadratically. Cached as
-`factors.perimeterScale`.
+`DimenMetrics.perimeterScale`.
 
 ### 5.10 `fill` and `fit` — extremum ratios
 
@@ -543,7 +554,7 @@ It tracks the **resource bucket** (`mdpi`/`hdpi`/`xhdpi`/…) rather than the
 canvas extent. Two devices with identical $sw$ but different `densityDpi`
 diverge — typically the opposite of what `sw`‑based responsive layout wants.
 Reserve for asset alignment, stroke widths, and legacy bitmaps; cache lives
-in `factors.density`.
+in `DimenMetrics.density`.
 
 ### 5.12 `custom` — user-defined kernel
 
@@ -601,7 +612,11 @@ $$
 $$
 
 with $C_{\min,\max,\Delta} = \{b_{\min} + i\Delta : 0 \le i,\;
-b_{\min} + i\Delta \le b_{\max}\}$. The candidate set is materialised once as
+b_{\min} + i\Delta \le b_{\max}\} \cup \{b_{\max}\}$: the maximum is always a
+candidate, even when the step does not land on it. Only the first 4096
+candidates are kept, so with a very small step what lies beyond them, the
+maximum included, is dropped. A reversed range is swapped, and $\Delta \le 0$
+leaves only $b_{\min}$. The candidate set is materialised once as
 a primitive `FloatArray` (`buildResizeStepsPx`), then explored by binary
 search (`findLargestFittingResizePx`); when no candidate fits, the result is
 $0$.
@@ -640,7 +655,7 @@ inches). It is the wrong tool for grid sizing because real vs. nominal
 ## 8. Numerical comparison across a sweep of sw
 
 The table below evaluates every $sw$‑driven kernel with $b = 48\,\text{dp}$
-on three canonical canvases. Aspect ratio is held at $\rho = \rho_0$ to keep
+on five canvas widths. Aspect ratio is held at $\rho = \rho_0$ to keep
 the comparison kernel‑only; the mould is identity in that column by design
 ([§4.1](#41-pre-aggregated-affine-mould-default-sensitivity)).
 
@@ -649,9 +664,9 @@ the comparison kernel‑only; the mould is identity in that column by design
 | `scaled` | $51.2$ | $57.6$ | $76.8$ | $115.2$ | $172.8$ |
 | `auto` | $51.2$ | $57.6$ | $76.8$ | $88.1$ | $97.9$ |
 | `percent` (token) | $51.2$ | $57.6$ | $76.8$ | $115.2$ | $172.8$ |
-| `power`  ($n=0.75$) | $50.2$ | $55.1$ | $69.3$ | $92.6$ | $125.4$ |
-| `logarithmic` | $47.0$ | $51.5$ | $57.0$ | $64.8$ | $72.6$ |
-| `fluid` | $38.4$ | $40.1$ | $45.5$ | $55.5$ | $57.6$ |
+| `power`  ($n=0.75$) | $50.4$ | $55.0$ | $68.3$ | $92.6$ | $125.4$ |
+| `logarithmic` | $49.2$ | $51.5$ | $57.0$ | $64.8$ | $72.6$ |
+| `fluid` | $38.4$ | $40.1$ | $45.3$ | $55.5$ | $57.6$ |
 | `interpolated` | $49.6$ | $52.8$ | $62.4$ | $81.6$ | $110.4$ |
 | `density` ($160 \to 480\,\text{dpi}$) | $48.0$ | $48.0$ | $96.0$ | $144.0$ | $144.0$ |
 
@@ -678,23 +693,24 @@ The kernels above are stated as mathematical objects. Their implementation in
 `DimenCache.kt` adds engineering invariants that affect *performance* but
 **not** the equations. They are worth naming for context:
 
-- **Configuration‑synchronous pre‑aggregation.** All transcendental
-  evaluations (`ln`, `Math.pow`, `sqrt`) are lifted to a single batch inside
-  `updateFactors` and stored in a padded `ScreenFactors` object. Strategies
-  that resolve to `SMALL_WIDTH` + default inverter pay one primitive
-  multiplication per call.
-- **Lock‑free shared cache.** Token resolutions are memoised in a sharded
-  `AtomicLongArray` / `AtomicIntegerArray` pair (`shards`, `CACHE_SIZE = 2048`,
-  `SHARD_COUNT = 4`). Cache keys encode the full call signature in a single
-  `Long` (`buildKey`), so two different qualifiers, inverters, AR flags, or
-  sensitivities never collide. Hits are last‑write‑wins and always correct.
-- **Selective invalidation.** `invalidateOnConfigChange` compares the old and
-  new `Configuration` and only clears the cache when something physical
-  changes (any of $s_{\min}, s_{\max}, sw$, `densityDpi`, `fontScale`).
-  Orientation flips alone do not clear: the orientation bit is part of the
-  key.
-- **Aspect‑ratio fast path.** $\ln(\rho/\rho_0)$ is evaluated once per
-  configuration, so an `*a` token costs multiplications only.
+- **One immutable snapshot per window.** Everything a formula reads from the
+  window is held in an immutable `DimenMetrics`. The scale, the density and
+  $\ln(\rho/\rho_0)$ are computed when it is created; the `power`, `logarithmic`,
+  `diagonal`, `perimeter` and `interpolated` factors on first use, at most once
+  per snapshot. Strategies that resolve to `SMALL_WIDTH` + default inverter then
+  pay one primitive multiplication per call, `*a` tokens included. A result can
+  never mix fields of the old and of the new configuration.
+- **One cache partition per snapshot.** Token resolutions are memoised in up to
+  four snapshot partitions of 512 entries (2048 in total). A key and its value
+  are published together as one immutable entry in an `AtomicReferenceArray`, so
+  a reader never sees the key of one token with the value of another. The key
+  (`buildKey`) encodes the full call signature in a single `Long`: strategy,
+  qualifier, inverter, flags and sensitivity.
+- **Event‑driven invalidation.** A `ComponentCallbacks2` listener registered on
+  the `Application` drops the fast references when the configuration changes.
+  The partitions need no clearing: a changed window is a different snapshot and
+  therefore a different partition, so rotating one window does not erase the
+  entries of another. `invalidateOnConfigChange` is kept for compatibility.
 - **Multi‑window bypass.** When `ignoreMultiWindows = true` and the
   heuristic flags the window as constrained, the strategy returns the raw
   base, by design.
@@ -844,7 +860,7 @@ no semantic drift.
 | — | `fit` | `com.appdimens.dynamic.compose.fit` | `ftsdp`, `fthdp`, `ftwdp`, … |
 | — | `density` | `com.appdimens.dynamic.compose.density` | `dsdp`, `dhdp`, `dwdp`, … |
 | — | `resize` (subsystem) | `com.appdimens.dynamic.compose.resize` | `autoResizeTextSp`, `autoResizeSquareSize`, … |
-| — | `units` (physical) | `com.appdimens.dynamic.compose.units` | `.mm`, `.cm`, `.inch`, `radius`, … |
+| — | `units` (physical) | `com.appdimens.dynamic.compose` (`DimenPhysicalUnits`) | `.mm`, `.cm`, `.inch`, `radius`, … |
 
 The legacy labels **Fixed (FX)** and **Dynamic (DY)** that appeared in early
 versions of this hub map to **`scaled`** and **`percent`** respectively; no
@@ -856,25 +872,25 @@ strategy carries those names today.
 
 When inspecting the library, the most informative files for each kernel are:
 
-| Kernel | Compose entry point | Pre‑aggregation field |
+| Kernel | Compose entry point | `DimenMetrics` field |
 |:---|:---|:---|
-| `scaled` | `compose/scaled/DimenSdp.kt` | `factors.scale` |
-| `auto` | `compose/auto/DimenAutoDp.kt` (`calculateAutoDpCompose`) | `factors.scale` (phone leg) |
-| `percent` | `compose/percent/DimenPercentDp.kt`, `DimenPercentSpace.kt` | `factors.scale` (token leg) |
-| `power` | `compose/power/DimenPowerDp.kt` (`calculatePowerDpCompose`) | `factors.powerScale` |
-| `logarithmic` | `compose/logarithmic/DimenLogarithmicDp.kt` (`calculateLogarithmicDpCompose`) | `factors.logScale` |
+| `scaled` | `compose/scaled/DimenSdp.kt` | `scale` |
+| `auto` | `compose/auto/DimenAutoDp.kt` (`calculateAutoDpCompose`) | `scale` (phone leg) |
+| `percent` | `compose/percent/DimenPercentDp.kt`, `DimenPercentSpace.kt` | `scale` (token leg) |
+| `power` | `compose/power/DimenPowerDp.kt` (`calculatePowerDpCompose`) | `powerScale` |
+| `logarithmic` | `compose/logarithmic/DimenLogarithmicDp.kt` (`calculateLogarithmicDpCompose`) | `logarithmicScale` |
 | `fluid` | `compose/fluid/DimenFluidDp.kt` (`calculateFluidDpCompose`) | — |
-| `interpolated` | `compose/interpolated/DimenInterpolatedDp.kt` (`calculateInterpolatedDpCompose`) | `factors.interpolatedScale` |
-| `diagonal` | `compose/diagonal/DimenDiagonalDp.kt` (`calculateDiagonalDpCompose`) | `factors.diagonalScale` |
-| `perimeter` | `compose/perimeter/DimenPerimeterDp.kt` (`calculatePerimeterDpCompose`) | `factors.perimeterScale` |
+| `interpolated` | `compose/interpolated/DimenInterpolatedDp.kt` (`calculateInterpolatedDpCompose`) | `interpolatedScale` |
+| `diagonal` | `compose/diagonal/DimenDiagonalDp.kt` (`calculateDiagonalDpCompose`) | `diagonalScale` |
+| `perimeter` | `compose/perimeter/DimenPerimeterDp.kt` (`calculatePerimeterDpCompose`) | `perimeterScale` |
 | `fill`, `fit` | `compose/fill/DimenFillDp.kt`, `compose/fit/DimenFitDp.kt` | — |
-| `density` | `compose/density/DimenDensityDp.kt` (`calculateDensityDpCompose`) | `factors.density` |
+| `density` | `compose/density/DimenDensityDp.kt` (`calculateDensityDpCompose`) | `density` |
 | `resize` | `compose/resize/`, `core/ResizeMath.kt`, `core/ResizeBound.kt` | — |
 | `units` | `compose/units/DimenPhysicalUnits.kt`, `code/units/DimenPhysicalUnits.kt` | — |
 
 The aspect‑ratio mould of [§4](#4-the-aspect-ratio-mould-the-optional-a-suffix)
 is shared across kernels via
-[`DimenCache.calculateRawScaling`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library/src/main/java/com/appdimens/dynamic/core/DimenCache.kt)
+[`DimenMetrics`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library/src/main/java/com/appdimens/dynamic/core/DimenMetrics.kt)
 and the logarithm in
 [`core/AspectRatioLookup.kt`](https://github.com/bodenberg/appdimens-dynamic/blob/main/library/src/main/java/com/appdimens/dynamic/core/AspectRatioLookup.kt).
 The shared screen plumbing — inverters, multi‑window heuristics, and
